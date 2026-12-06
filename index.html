@@ -1,0 +1,4497 @@
+<!doctype html>
+<html lang="en" data-mode="grid">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0d">
+  <meta name="color-scheme" content="dark light">
+  <meta name="application-name" content="Kinetone">
+  <meta name="author" content="Parmeshwar Kumar Mahto (Alan835217)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kinetone">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="description" content="Kinetone — a playful audiovisual instrument. Two visual worlds, 26 voices, and a live loop recorder, all in your browser.">
+  <title>Kinetone — play in colour</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090a0d'/%3E%3Crect x='6' y='9' width='3' height='14' fill='%23ff594d' transform='rotate(-20 7.5 16)'/%3E%3Crect x='14.5' y='5' width='3' height='22' fill='%2354e3bd' transform='rotate(20 16 16)'/%3E%3Crect x='23' y='11' width='3' height='10' fill='%23786cff' transform='rotate(-20 24.5 16)'/%3E%3C/svg%3E">
+  <style>
+/* ============================================================
+   Kinetone — combined build
+   Two visual worlds share one layout:
+   [data-mode="grid"]  sharp, editorial, hard-edged
+   [data-mode="flux"]  fluid, glowing, organic
+   ============================================================ */
+
+:root {
+  --bg: #090a0d;
+  --fg: #f3f0e8;
+  --accent: #ff594d;
+  --secondary: #54e3bd;
+  --third: #786cff;
+  --line: rgba(243, 240, 232, .20);
+  --soft: rgba(243, 240, 232, .58);
+  --panel: rgba(9, 10, 13, .78);
+
+  --font-display: "Helvetica Neue", Helvetica, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  --r-panel: 0px;
+  --r-control: 0px;
+  --r-key: 0px;
+  --panel-bg: var(--panel);
+  --panel-border: var(--line);
+  --panel-shadow: none;
+  --panel-blur: 14px;
+  --glow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+body[data-mode="flux"] {
+  --r-panel: 24px;
+  --r-control: 999px;
+  --r-key: 11px;
+  --panel-bg: color-mix(in srgb, var(--bg) 58%, transparent);
+  --panel-border: color-mix(in srgb, var(--fg) 16%, transparent);
+  --panel-shadow: 0 24px 70px rgba(0, 0, 0, .45), inset 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent);
+  --panel-blur: 22px;
+  --glow: 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  transition: background .6s var(--ease), color .6s var(--ease);
+}
+
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 40%, rgba(0, 0, 0, .55) 100%);
+  transition: opacity .7s var(--ease);
+}
+body[data-mode="flux"] .vignette { opacity: 1; }
+
+/* ---------------- top bar ---------------- */
+
+.topbar {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: max(22px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) 22px max(26px, env(safe-area-inset-left));
+  pointer-events: none;
+  transition: opacity .45s var(--ease), transform .45s var(--ease);
+}
+.brand, .controls { pointer-events: auto; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.brand-mark {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-key);
+  overflow: hidden;
+  transition: border-radius .5s var(--ease), box-shadow .5s var(--ease), border-color .5s var(--ease);
+}
+body[data-mode="flux"] .brand-mark { box-shadow: var(--glow); }
+.brand-mark i { position: absolute; display: block; background: var(--fg); transition: background .4s ease; }
+.brand-mark i:nth-child(1) { width: 3px; height: 19px; left: 10px; transform: rotate(-28deg); background: var(--accent); }
+.brand-mark i:nth-child(2) { width: 3px; height: 27px; transform: rotate(28deg); }
+.brand-mark i:nth-child(3) { width: 3px; height: 13px; right: 10px; transform: rotate(-28deg); background: var(--secondary); }
+.brand b { display: block; font-size: 14px; line-height: 1.1; letter-spacing: .11em; }
+.brand small {
+  display: block;
+  margin-top: 4px;
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: .14em;
+  color: var(--soft);
+}
+
+.controls { display: flex; align-items: center; gap: 6px; }
+
+.mode-switch {
+  position: relative;
+  display: flex;
+  padding: 3px;
+  margin-right: 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  backdrop-filter: blur(var(--panel-blur));
+  transition: border-radius .5s var(--ease), background .5s var(--ease), border-color .5s var(--ease);
+}
+.mode-switch button {
+  position: relative;
+  z-index: 1;
+  min-width: 60px;
+  padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--r-control);
+  transition: color .3s ease, border-radius .5s var(--ease);
+}
+.mode-switch button.is-active { color: var(--bg); }
+body[data-mode="grid"] .mode-switch button.is-active { color: var(--bg); }
+.mode-thumb {
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  height: calc(100% - 6px);
+  background: var(--fg);
+  border-radius: var(--r-control);
+  transition: transform .45s var(--ease), background .4s ease, border-radius .5s var(--ease), box-shadow .5s var(--ease);
+}
+body[data-mode="flux"] .mode-thumb { transform: translateX(100%); background: var(--accent); box-shadow: var(--glow); }
+body[data-mode="flux"] .mode-switch button.is-active { color: #08070a; }
+
+.text-button, .sound-button {
+  border: 0;
+  background: transparent;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font: 500 10px/1 var(--font-mono);
+  cursor: pointer;
+  border-radius: var(--r-control);
+  transition: opacity .2s ease, background .3s ease, color .3s ease, border-radius .5s var(--ease), box-shadow .4s ease;
+}
+.text-button { padding: 13px 12px; }
+.text-button:hover { opacity: .6; }
+.text-button.is-on { color: var(--accent); opacity: 1; }
+body[data-mode="flux"] .text-button.is-on { text-shadow: var(--glow); }
+.control-index { color: var(--accent); margin-right: 5px; }
+
+.sound-button {
+  min-width: 116px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-left: 6px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  backdrop-filter: blur(var(--panel-blur));
+}
+.sound-button:hover { background: var(--fg); color: var(--bg); }
+.sound-bars { height: 13px; display: flex; align-items: flex-end; gap: 2px; }
+.sound-bars i { width: 2px; height: 4px; background: currentColor; animation: soundbar .8s ease-in-out infinite alternate; }
+.sound-bars i:nth-child(2) { height: 10px; animation-delay: -.35s; }
+.sound-bars i:nth-child(3) { height: 7px; animation-delay: -.15s; }
+.sound-bars i:nth-child(4) { height: 12px; animation-delay: -.5s; }
+.sound-button:not(.is-on) .sound-bars i { height: 2px; animation: none; }
+@keyframes soundbar { to { height: 3px; } }
+
+/* ---------------- intro + readout ---------------- */
+
+.intro {
+  position: fixed;
+  z-index: 3;
+  left: clamp(26px, 7vw, 110px);
+  top: 46%;
+  transform: translateY(-55%);
+  pointer-events: none;
+  transition: opacity .75s var(--ease), transform .75s var(--ease), visibility .75s;
+}
+.intro.is-gone { opacity: 0; transform: translateY(-45%); visibility: hidden; }
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 20px;
+  font: 500 9px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--soft);
+}
+.eyebrow span { width: 28px; height: 1px; background: var(--accent); }
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(64px, 9vw, 146px);
+  line-height: .78;
+  letter-spacing: -.085em;
+  text-transform: uppercase;
+  font-weight: 800;
+  transition: letter-spacing .6s var(--ease), text-shadow .6s var(--ease);
+}
+.intro h1 em {
+  color: transparent;
+  font-style: normal;
+  -webkit-text-stroke: 1.5px var(--fg);
+}
+body[data-mode="flux"] .intro h1 { letter-spacing: -.045em; }
+body[data-mode="flux"] .intro h1 em {
+  -webkit-text-stroke: 0;
+  color: var(--accent);
+  text-shadow: 0 0 46px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.intro-instruction { display: flex; align-items: center; gap: 15px; margin: 42px 0 0 7px; }
+.enter-key {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 1px solid var(--fg);
+  border-radius: var(--r-key);
+  font: 500 12px/1 var(--font-mono);
+  animation: keyPulse 1.8s ease infinite;
+  transition: border-radius .5s var(--ease);
+}
+@keyframes keyPulse { 50% { background: var(--fg); color: var(--bg); } }
+.intro-instruction p {
+  margin: 0;
+  color: var(--soft);
+  font: 400 10px/1.65 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.intro-instruction strong { color: var(--fg); font-weight: 500; }
+
+.note-readout {
+  position: fixed;
+  z-index: 5;
+  top: 100px;
+  right: 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  pointer-events: none;
+  transition: opacity .45s var(--ease);
+}
+.note-readout .note-number { color: var(--accent); font-size: 8px; letter-spacing: .12em; }
+.note-readout strong { margin-top: 6px; font-size: 13px; font-weight: 500; letter-spacing: .1em; }
+.note-readout em { margin-top: 7px; font-size: 8px; font-style: normal; letter-spacing: .12em; color: var(--soft); }
+.device-badge {
+  margin-top: 9px;
+  padding: 4px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  color: var(--secondary) !important;
+  font-size: 7px !important;
+  letter-spacing: .14em;
+  transition: border-radius .5s var(--ease);
+}
+.device-badge[hidden] { display: none; }
+.note-readout.is-hit strong { animation: noteHit .3s var(--ease); }
+@keyframes noteHit { from { transform: translateX(12px); opacity: 0; } }
+
+/* ---------------- studio dock ---------------- */
+
+.dock {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(1240px, calc(100vw - 44px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-panel);
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--panel-blur)) saturate(1.25);
+  transition: border-radius .55s var(--ease), background .55s var(--ease), box-shadow .55s var(--ease),
+              border-color .55s var(--ease), transform .55s var(--ease), opacity .45s var(--ease);
+}
+.dock.is-collapsed { transform: translateX(-50%) translateY(calc(100% - 26px)); }
+
+.dock-grip {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 62px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--panel-border);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--panel-bg);
+  cursor: pointer;
+}
+.dock-grip span { width: 22px; height: 2px; background: var(--soft); transition: transform .4s var(--ease); }
+.dock.is-collapsed .dock-grip span { transform: rotate(180deg) scaleX(.6); }
+
+.dock-inner {
+  display: grid;
+  grid-template-columns: 262px minmax(300px, 1fr) 268px;
+  gap: 26px;
+  padding: 20px 22px 18px;
+}
+.dock-col { min-width: 0; }
+.col-keys { border-left: 1px solid var(--panel-border); border-right: 1px solid var(--panel-border); padding: 0 24px; }
+body[data-mode="flux"] .col-keys { border-color: color-mix(in srgb, var(--fg) 10%, transparent); }
+
+.col-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 13px;
+  font: 500 8px/1 var(--font-mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.col-head .idx { color: var(--accent); }
+.col-head em { margin-left: auto; font-style: normal; color: var(--fg); letter-spacing: .12em; }
+
+/* world column */
+.swatches { display: flex; gap: 6px; margin-bottom: 14px; }
+.swatch {
+  position: relative;
+  flex: 1 1 0;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-key);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform .2s var(--ease), border-radius .5s var(--ease), box-shadow .3s ease;
+}
+.swatch i { position: absolute; inset: 0; display: block; }
+.swatch i:nth-child(1) { background: var(--s-bg); }
+.swatch i:nth-child(2) { background: var(--s-a); clip-path: polygon(0 55%, 100% 20%, 100% 100%, 0 100%); }
+.swatch i:nth-child(3) { background: var(--s-b); clip-path: polygon(0 88%, 100% 62%, 100% 100%, 0 100%); }
+.swatch:hover { transform: translateY(-3px); }
+.swatch.is-active { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+body[data-mode="flux"] .swatch.is-active { box-shadow: 0 0 16px color-mix(in srgb, var(--fg) 40%, transparent); }
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.field > span { width: 46px; flex: none; }
+.field select {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--fg);
+  font: 400 9px/1 var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-radius .5s var(--ease);
+}
+.field select option { background: #14151a; color: #f3f0e8; }
+.field b { width: 22px; text-align: right; color: var(--fg); font-weight: 500; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--panel-border); }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--panel-border); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: box-shadow .3s ease;
+}
+input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--accent); }
+body[data-mode="flux"] input[type="range"]::-webkit-slider-thumb { box-shadow: var(--glow); }
+body[data-mode="flux"] input[type="range"]::-moz-range-thumb { box-shadow: var(--glow); }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.col-world .chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.col-world .chip { text-align: center; }
+.mobile-only { display: none; }
+.fold { display: none; }
+.chip {
+  padding: 8px 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--soft);
+  font: 500 8px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color .25s ease, background .25s ease, border-color .25s ease, border-radius .5s var(--ease), box-shadow .35s ease;
+}
+.chip:hover { color: var(--fg); border-color: var(--fg); }
+.chip.is-on { color: var(--bg); background: var(--secondary); border-color: var(--secondary); }
+body[data-mode="flux"] .chip.is-on { box-shadow: 0 0 18px color-mix(in srgb, var(--secondary) 55%, transparent); }
+
+/* keyboard column */
+.keyboard-rows { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.key-row { display: flex; width: 100%; gap: 5px; }
+.key-row:nth-child(2) { width: 92%; }
+.key-row:nth-child(3) { width: 72%; }
+.keycap {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-key);
+  background: transparent;
+  color: var(--fg);
+  font: 500 10px/1 var(--font-mono);
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color .14s ease, border-color .14s ease, transform .14s var(--ease), border-radius .5s var(--ease), box-shadow .3s ease;
+}
+.keycap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--key-color, var(--accent));
+  transform: translateY(105%);
+  transition: transform .2s var(--ease);
+}
+.keycap:hover, .keycap.is-active { color: var(--bg); border-color: var(--key-color, var(--accent)); transform: translateY(-2px); }
+.keycap:hover::after, .keycap.is-active::after { transform: translateY(0); }
+body[data-mode="flux"] .keycap.is-active { box-shadow: 0 0 20px color-mix(in srgb, var(--key-color, var(--accent)) 65%, transparent); }
+body[data-mode="flux"] .keycap::after { transition-duration: .26s; }
+
+.shortcut-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--panel-border);
+  color: var(--soft);
+  font: 400 7px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+kbd {
+  padding: 2px 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  color: var(--fg);
+  font: inherit;
+}
+
+/* loop column */
+.transport { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.transport-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--fg);
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .25s ease, color .25s ease, border-color .25s ease, border-radius .5s var(--ease), box-shadow .3s ease, opacity .25s ease;
+}
+.transport-btn i { width: 8px; height: 8px; background: currentColor; border-radius: 50%; }
+.transport-btn.rec i { background: var(--accent); }
+.transport-btn:not(.rec) i { clip-path: polygon(0 0, 100% 50%, 0 100%); border-radius: 0; width: 7px; height: 9px; }
+.transport-btn.ghost { color: var(--soft); font-size: 8px; }
+.transport-btn:hover { border-color: var(--fg); }
+.transport-btn.is-on { background: var(--accent); border-color: var(--accent); color: #0b0b0d; }
+.transport-btn.is-on i { background: #0b0b0d; }
+.transport-btn.rec.is-on { animation: recPulse 1.05s ease-in-out infinite; }
+body[data-mode="flux"] .transport-btn.is-on { box-shadow: var(--glow); }
+@keyframes recPulse { 50% { opacity: .55; } }
+.transport-btn[disabled] { opacity: .32; pointer-events: none; }
+
+.playhead {
+  position: relative;
+  height: 24px;
+  margin-top: 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-key);
+  overflow: hidden;
+  transition: border-radius .5s var(--ease);
+}
+.playhead-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  border-right: 1px solid var(--accent);
+}
+.beat-dots { position: absolute; inset: 0; display: flex; }
+.beat-dots span { flex: 1; display: grid; place-items: center; }
+.beat-dots span::before {
+  content: '';
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--soft);
+  transition: transform .12s ease, background .12s ease;
+}
+.beat-dots span.is-down::before { width: 5px; height: 5px; }
+.beat-dots span.is-hit::before { background: var(--accent); transform: scale(2.1); }
+
+.loop-fields { align-items: center; }
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  font: 500 8px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--soft);
+  transition: border-radius .5s var(--ease);
+}
+.stepper b { min-width: 20px; text-align: center; color: var(--fg); font-size: 10px; font-weight: 500; }
+.stepper button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.stepper button:hover { color: var(--accent); }
+
+.wide-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 11px;
+  padding: 11px 13px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--fg);
+  font: 500 8px/1 var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .25s ease, color .25s ease, border-radius .5s var(--ease);
+}
+.wide-button em { font-style: normal; transition: transform .25s var(--ease); }
+.wide-button:hover { background: var(--fg); color: var(--bg); }
+.wide-button:hover em { transform: translate(3px, -3px); }
+.wide-button.is-busy { background: var(--accent); border-color: var(--accent); color: #0b0b0d; }
+
+/* ---------------- overlays ---------------- */
+
+.flash-label {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(120px, 27vw, 440px);
+  line-height: 1;
+  letter-spacing: -.09em;
+  font-weight: 800;
+  pointer-events: none;
+  opacity: 0;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--fg);
+}
+.flash-label.hit { animation: letterFlash .7s var(--ease); }
+@keyframes letterFlash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.82) rotate(-4deg); }
+  22% { opacity: .18; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); }
+}
+body[data-mode="flux"] .flash-label { -webkit-text-stroke: 0; color: var(--accent); filter: blur(2px); }
+body[data-mode="flux"] .flash-label.hit { animation: letterFlashSoft .8s var(--ease); }
+@keyframes letterFlashSoft {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.9); }
+  25% { opacity: .1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); }
+}
+
+.zen-hint {
+  position: fixed;
+  z-index: 18;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: var(--panel-bg);
+  color: var(--soft);
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .5s var(--ease);
+}
+body.zen .zen-hint { opacity: 1; animation: hintFade 4.5s var(--ease) forwards; }
+@keyframes hintFade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+body.zen .topbar { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+body.zen .dock { opacity: 0; transform: translateX(-50%) translateY(30px); pointer-events: none; }
+body.zen .note-readout { opacity: 0; }
+
+.toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  top: 84px;
+  transform: translate(-50%, -12px);
+  padding: 12px 18px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-control);
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  backdrop-filter: blur(var(--panel-blur));
+  color: var(--fg);
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease, transform .4s var(--ease), border-radius .5s var(--ease);
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 26px;
+  padding-bottom: calc(26px + var(--vv-offset, 0px));
+  background: rgba(4, 5, 6, .68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.modal-backdrop[hidden] { display: none; }
+.modal {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: clamp(30px, 5vw, 60px);
+  border-radius: var(--r-panel);
+  background: #f0ece2;
+  color: #111216;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .4);
+  animation: modalIn .45s var(--ease);
+  transition: border-radius .5s var(--ease);
+}
+@keyframes modalIn { from { transform: translateY(24px) scale(.98); opacity: 0; } }
+.modal .eyebrow { color: rgba(17, 18, 22, .58); }
+.modal .eyebrow span { background: #ff4f43; }
+.modal-close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  font-weight: 300;
+  cursor: pointer;
+}
+.modal h2 {
+  margin: 0 0 32px;
+  max-width: 620px;
+  font-size: clamp(34px, 5.6vw, 66px);
+  line-height: .95;
+  letter-spacing: -.06em;
+  text-transform: uppercase;
+}
+.modal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(17, 18, 22, .18);
+}
+.modal-grid b { color: #ff4f43; font: 500 10px var(--font-mono); }
+.modal-grid p { margin: 10px 0 0; color: rgba(17, 18, 22, .72); font-size: 12px; line-height: 1.65; }
+.modal-grid strong { color: #111216; }
+.modal kbd { border-color: rgba(17, 18, 22, .25); color: #111216; }
+.modal-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(17, 18, 22, .18);
+  font: 400 8px/1 var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(17, 18, 22, .62);
+}
+.primary-button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 30px;
+  padding: 17px 19px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: #111216;
+  color: #f0ece2;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: border-radius .5s var(--ease);
+}
+.primary-button span { transition: transform .2s ease; }
+.primary-button:hover span { transform: translate(3px, -3px); }
+.modal-footnote {
+  margin: 16px 0 0;
+  color: rgba(17, 18, 22, .5);
+  font: 400 8px/1.6 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.creator-link { color: #222329; text-decoration: underline; text-underline-offset: 3px; }
+.creator-link:hover, .creator-link:focus-visible { color: #b82d20; }
+
+/* ---------------- responsive ---------------- */
+
+@media (max-width: 1180px) {
+  .dock-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .col-keys { grid-column: 1 / -1; order: -1; border: 0; border-bottom: 1px solid var(--panel-border); padding: 0 0 16px; }
+  .keycap { height: 32px; }
+}
+
+@media (max-width: 860px) {
+  .topbar { padding: 12px 14px; align-items: center; flex-wrap: nowrap; }
+  .brand { gap: 9px; }
+  .brand small { display: none; }
+  .brand-mark { width: 30px; height: 30px; flex: none; }
+  .brand b { font-size: 12px; letter-spacing: .08em; }
+  .controls { gap: 4px; flex-wrap: nowrap; justify-content: flex-end; }
+  #demoButton, #zenButton { display: none; }
+  .mobile-only { display: block; }
+  #helpButton .control-index { display: none; }
+  #helpButton, #appButton { font-size: 0; padding: 8px 6px; }
+  #helpButton::after { content: '?'; font-size: 13px; }
+  #appButton .control-index { display: none; }
+  #appButton::after { content: '⚙'; font-size: 14px; }
+  .mode-switch { margin-right: 2px; padding: 2px; }
+  .mode-switch button { min-width: 44px; padding: 8px 8px; font-size: 8px; letter-spacing: .1em; }
+  .sound-button { min-width: 36px; width: 36px; height: 32px; margin-left: 0; gap: 0; }
+  .sound-button #soundLabel { display: none; }
+  .intro { left: 18px; top: 34%; }
+  .intro h1 { font-size: clamp(50px, 17vw, 88px); }
+  .intro-instruction { margin-top: 24px; }
+  .note-readout { top: 62px; right: 15px; }
+  .note-readout strong { font-size: 11px; }
+  .note-readout em { display: none; }
+  .flash-label { top: 30%; }
+  .toast { top: 104px; max-width: calc(100vw - 36px); text-align: center; line-height: 1.5; white-space: normal; }
+
+  .dock { bottom: 10px; width: calc(100vw - 16px); max-height: 58vh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  .dock-inner { grid-template-columns: minmax(0, 1fr); gap: 13px; padding: 16px 13px 14px; }
+  .col-keys { padding-bottom: 11px; }
+  .col-head { margin-bottom: 10px; }
+  .fold {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 8px;
+    padding: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-key);
+    background: transparent;
+    cursor: pointer;
+  }
+  .fold span {
+    width: 6px;
+    height: 6px;
+    border-right: 1px solid var(--fg);
+    border-bottom: 1px solid var(--fg);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform .3s var(--ease);
+  }
+  .dock-col.is-folded .fold span { transform: translateY(1px) rotate(-135deg); }
+  .dock-col.is-folded > *:not(.col-head) { display: none; }
+  .dock-col.is-folded .col-head { margin-bottom: 0; }
+  .keyboard-rows { gap: 4px; }
+  .key-row { gap: 4px; }
+  .key-row:nth-child(2), .key-row:nth-child(3) { width: 100%; }
+  .keycap { height: 36px; font-size: 11px; }
+  .shortcut-bar { display: none; }
+  .col-world { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: center; }
+  .col-world .col-head, .col-world .swatches, .col-world .chip-row, .col-world .field:first-of-type { grid-column: 1 / -1; }
+  .col-world .chip-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .swatches { margin-bottom: 10px; }
+  .swatch { height: 24px; }
+  .field { margin-bottom: 7px; }
+  .field > span { width: 34px; }
+  .field { gap: 7px; }
+  .field b { width: 18px; }
+  .transport { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .transport-btn { height: 34px; font-size: 8px; gap: 5px; }
+  .transport-btn.ghost { font-size: 7px; }
+  .chip { padding: 9px 6px; font-size: 7.5px; letter-spacing: .08em; }
+  .zen-hint { bottom: auto; top: 62px; }
+  .modal { padding: 36px 20px 24px; }
+  .modal-grid { grid-template-columns: 1fr; gap: 15px; }
+  .modal-grid p { margin-top: 4px; }
+}
+
+@media (max-width: 400px) {
+  .brand-text { display: none; }
+  .chip { padding: 9px 4px; font-size: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .08s !important;
+  }
+}
+
+/* ============================================================
+   Application shell — install, devices, library
+   ============================================================ */
+
+.modal-app { width: min(980px, 100%); }
+.app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.app-card {
+  padding: 18px;
+  border: 1px solid rgba(17, 18, 22, .16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .48);
+}
+.app-card h3 {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.app-card h3 b { color: #ff4f43; font-weight: 500; }
+.app-card p { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: rgba(17, 18, 22, .72); }
+.app-note {
+  margin: 11px 0 0 !important;
+  font: 400 8px/1.65 var(--font-mono) !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(17, 18, 22, .5) !important;
+}
+.card-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #111216;
+  color: #f0ece2;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s ease, opacity .2s ease;
+}
+.card-button:hover { background: #ff4f43; }
+.card-button[disabled] { opacity: .38; pointer-events: none; }
+.card-button.compact { width: auto; flex: none; }
+.cap-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.cap-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 9px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(17, 18, 22, .6);
+}
+.cap-list b { font-weight: 500; color: #111216; }
+.cap-list b.no { color: rgba(17, 18, 22, .34); }
+.modal .chip { border-color: rgba(17, 18, 22, .2); color: rgba(17, 18, 22, .66); }
+.modal .chip:hover { color: #111216; border-color: #111216; }
+.modal .chip.is-on { background: #111216; color: #f0ece2; border-color: #111216; box-shadow: none; }
+.modal .chip[disabled] { opacity: .35; pointer-events: none; }
+.modal .field { color: rgba(17, 18, 22, .6); }
+.modal .field select { border-color: rgba(17, 18, 22, .22); color: #111216; }
+.modal .field select option { background: #f0ece2; color: #111216; }
+.library-save { display: flex; gap: 8px; margin-bottom: 10px; }
+.library-save input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(17, 18, 22, .22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .72);
+  color: #111216;
+  font: 400 12px var(--font-display);
+}
+.library-list { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow-y: auto; display: grid; gap: 6px; }
+.library-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid rgba(17, 18, 22, .14); border-radius: 8px; }
+.library-list .lib-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.library-list .lib-meta { font: 400 8px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(17, 18, 22, .5); }
+.library-list button {
+  padding: 5px 8px;
+  border: 1px solid rgba(17, 18, 22, .22);
+  border-radius: 6px;
+  background: transparent;
+  color: #111216;
+  font: 500 8px var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.library-list button:hover { background: #111216; color: #f0ece2; }
+.library-empty { font: 400 9px/1.6 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: rgba(17, 18, 22, .45); }
+
+/* ============================================================
+   Device adaptation
+   ============================================================ */
+
+/* touch: comfortable targets, no sticky hover states */
+@media (pointer: coarse) {
+  .keycap { min-height: 44px; }
+  .chip { padding: 11px 10px; }
+  .transport-btn { min-height: 40px; }
+  .swatch { height: 34px; }
+  .text-button { padding: 12px 10px; }
+  .fold { width: 30px; height: 30px; }
+  input[type="range"] { height: 26px; }
+  input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -7px; }
+  input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; }
+}
+
+@media (hover: none) {
+  .keycap:hover { color: var(--fg); border-color: var(--panel-border); transform: none; }
+  .keycap:hover::after { transform: translateY(105%); }
+  .keycap.is-active { color: var(--bg); border-color: var(--key-color, var(--accent)); transform: translateY(-2px); }
+  .keycap.is-active::after { transform: translateY(0); }
+  .swatch:hover { transform: none; }
+  .sound-button:hover, .wide-button:hover { background: var(--panel-bg); color: var(--fg); }
+  .text-button:hover { opacity: 1; }
+  .chip:hover { color: var(--soft); border-color: var(--panel-border); }
+  .chip.is-on:hover { color: var(--bg); border-color: var(--secondary); }
+  .transport-btn:hover { border-color: var(--panel-border); }
+}
+
+/* phones held sideways, small windows, split screen */
+@media (max-height: 540px) {
+  .intro { display: none; }
+  .topbar { padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
+  .brand small { display: none; }
+  .note-readout { top: 56px; }
+  .flash-label { font-size: clamp(70px, 16vw, 190px); top: 40%; }
+  .dock { bottom: max(8px, env(safe-area-inset-bottom)); max-height: 76vh; overflow-x: hidden; overflow-y: auto; }
+  .dock-inner { padding: 12px 14px; gap: 12px; }
+  .keycap { height: 28px; }
+  .shortcut-bar { display: none; }
+  .col-head { margin-bottom: 8px; }
+  .modal { max-height: 94vh; padding: 26px 22px; }
+  .modal h2 { font-size: clamp(26px, 4vw, 40px); margin-bottom: 20px; }
+  .app-grid { gap: 12px; }
+}
+
+/* short viewport AND touch (phone held sideways): keep fingers usable,
+   let the dock scroll instead of shrinking the targets */
+@media (max-height: 540px) and (pointer: coarse) {
+  .keycap { height: 44px; min-height: 44px; }
+  .swatch { height: 34px; }
+  .transport-btn { min-height: 40px; }
+  .chip { padding: 11px 10px; }
+  .fold { width: 30px; height: 30px; }
+  input[type="range"] { height: 26px; }
+}
+
+/* tablets and small laptops in portrait */
+@media (max-width: 1180px) and (min-width: 861px) {
+  .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* TVs, kiosks, ultrawide monitors: bigger type, overscan-safe margins */
+@media (min-width: 1900px) {
+  .topbar { padding: 4vh 4vw; }
+  .brand b { font-size: 18px; }
+  .brand small { font-size: 10px; }
+  .brand-mark { width: 48px; height: 48px; }
+  .text-button { font-size: 12px; padding: 16px 14px; }
+  .sound-button { height: 48px; min-width: 140px; font-size: 12px; }
+  .mode-switch button { font-size: 11px; padding: 12px 18px; min-width: 76px; }
+  .dock { width: min(1560px, calc(100vw - 8vw)); bottom: 4vh; }
+  .dock-inner { grid-template-columns: 320px minmax(360px, 1fr) 330px; gap: 32px; padding: 26px 28px; }
+  .col-head { font-size: 10px; }
+  .keycap { height: 46px; font-size: 13px; }
+  .chip { font-size: 10px; padding: 11px 13px; }
+  .transport-btn { height: 42px; font-size: 11px; }
+  .field { font-size: 10px; }
+  .field select { height: 34px; font-size: 11px; }
+  .wide-button { font-size: 10px; padding: 14px 16px; }
+  .note-readout { top: 12vh; right: 4vw; }
+  .note-readout strong { font-size: 17px; }
+  .intro { left: 4vw; }
+  :focus-visible { outline-width: 3px; outline-offset: 5px; }
+}
+
+/* accessibility / platform preferences */
+@media (prefers-reduced-transparency: reduce) {
+  .dock, .mode-switch, .sound-button, .toast, .zen-hint {
+    background: var(--bg) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .modal-backdrop { background: rgba(4, 5, 6, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+@media (prefers-contrast: more) {
+  :root { --line: currentColor; --soft: var(--fg); }
+  .dock, .keycap, .chip, .transport-btn, .swatch, .playhead, .stepper, .wide-button, .field select { border-width: 2px; }
+  .col-head, .shortcut-bar, .field, .app-note { color: var(--fg); }
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .dock, .mode-switch, .sound-button, .toast, .zen-hint { background: var(--bg); }
+  .modal-backdrop { background: rgba(4, 5, 6, .92); }
+}
+
+@media (max-width: 860px) {
+  .app-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .app-card { padding: 15px; }
+  .modal-app { padding: 34px 18px 22px; }
+  .library-list { max-height: 150px; }
+}
+
+/* installed / standalone: the OS draws the frame, so tighten the edges */
+@media (display-mode: standalone) {
+  .topbar { padding-top: max(18px, env(safe-area-inset-top)); }
+  .dock { bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (display-mode: window-controls-overlay) {
+  .topbar { padding-top: max(30px, env(titlebar-area-height, 30px)); }
+  .brand { -webkit-app-region: drag; app-region: drag; }
+}
+
+/* browsers that block audio until a gesture (iOS low-power, autoplay policy) */
+.audio-unlock {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 18px 26px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-panel);
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+  backdrop-filter: blur(var(--panel-blur));
+  color: var(--fg);
+  cursor: pointer;
+  text-align: center;
+  animation: unlockPulse 2s ease-in-out infinite;
+}
+.audio-unlock[hidden] { display: none; }
+.audio-unlock span { font: 400 9px/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+.audio-unlock b { font: 500 13px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+@keyframes unlockPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 14%, transparent); } }
+@media (max-width: 860px) { .audio-unlock { top: 42%; padding: 15px 20px; } }
+
+/* Audio visualizer */
+.visualizer-panel[hidden] { display: none; }
+.visualizer-panel { position: fixed; z-index: 35; top: max(72px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); width: min(350px, calc(100vw - 32px)); max-height: calc(100dvh - 90px); overflow-y: auto; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); box-shadow: 0 12px 45px #0006; backdrop-filter: blur(20px); }
+.visualizer-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.visualizer-heading h2 { margin: 5px 0 0; font-size: 21px; letter-spacing: -.04em; }
+.viz-kicker, .viz-note, .viz-filename, .viz-sensitivity { font: 400 10px/1.5 var(--font-mono); letter-spacing: .04em; }
+.viz-kicker { color: var(--accent); }
+.viz-copy, .viz-note { color: var(--soft); }
+.viz-copy { margin: 10px 0; font-size: 12px; line-height: 1.5; }
+.viz-close { border:0; color:var(--fg); background:transparent; font-size:24px; cursor:pointer; min-width:40px; min-height:40px; }
+.viz-actions { display:flex; gap:8px; }
+.viz-actions button { flex:1; min-height:40px; padding:8px; border:1px solid var(--line); background:transparent; color:var(--fg); cursor:pointer; font: 500 10px var(--font-mono); text-transform:uppercase; }
+.viz-actions button:first-child { background:var(--fg); color:var(--bg); }
+.viz-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.viz-filename { overflow-wrap:anywhere; margin: 10px 0; }
+.visualizer-panel audio { display:block; width:100%; height:40px; }
+.viz-sensitivity { display:flex; justify-content:space-between; margin:12px 0 4px; }
+#vizSensitivity { width:100%; accent-color:var(--accent); }
+.viz-note { margin:8px 0 0; }
+.visualizer-open.is-on { color:var(--accent); }
+@media (max-width:860px) { .visualizer-open { font-size: 0; min-width:36px; min-height:36px; padding:6px; } .visualizer-open::after { content:'♫'; font-size:17px; } .visualizer-panel { top:max(58px, env(safe-area-inset-top)); left:8px; max-height:calc(100dvh - 68px); } }
+
+/* Phone studio: one accessible slide-out panel, full canvas when closed. */
+.mobile-menu-button, .mobile-drawer-head { display:none; }
+@media (max-width: 860px) {
+  .mobile-menu-button { display:flex; align-items:center; gap:7px; pointer-events:auto; min-height:44px; padding:0 12px; border:1px solid var(--line); background:var(--panel-bg); color:var(--fg); font:500 10px var(--font-mono); cursor:pointer; }
+  .dock, .dock.is-collapsed { position:fixed; z-index:50; top:0; right:0; bottom:0; left:auto; width:min(360px, 90vw); max-height:none; height:100dvh; transform:translateX(105%); border-radius:0; overflow-y:auto; overflow-x:hidden; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) 12px; background:var(--bg); visibility:hidden; pointer-events:none; }
+  body.mobile-menu-open .dock, body.mobile-menu-open .dock.is-collapsed { transform:translateX(0); visibility:visible; pointer-events:auto; }
+  .dock-grip { display:none; }
+  .mobile-drawer-head { display:flex; align-items:center; justify-content:space-between; font:500 10px var(--font-mono); letter-spacing:.12em; color:var(--soft); }
+  .mobile-drawer-head button { color:var(--fg); border:0; background:none; min-width:44px; min-height:44px; font-size:26px; cursor:pointer; }
+  #mobileControlsSlot .controls { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px; padding:8px 0 15px; border-bottom:1px solid var(--panel-border); }
+  #mobileControlsSlot .controls .text-button, #mobileControlsSlot #demoButton, #mobileControlsSlot #zenButton { display:inline-flex; align-items:center; min-height:44px; font-size:10px; padding:8px; }
+  #mobileControlsSlot #helpButton::after, #mobileControlsSlot #appButton::after, #mobileControlsSlot .visualizer-open::after { content:none; }
+  #mobileControlsSlot .visualizer-open { font-size:10px; }
+  #mobileControlsSlot .sound-button { width:auto; min-width:90px; height:44px; padding:0 8px; gap:7px; }
+  #mobileControlsSlot .sound-button #soundLabel { display:inline; }
+  #mobileControlsSlot .visualizer-panel { position:static; width:100%; max-height:none; margin:14px 0; box-shadow:none; background:var(--panel-bg); }
+  .dock-inner { padding:16px 0; }
+  body.zen .dock { opacity:1; }
+}
+@media (max-width:860px) {
+  /* Keep the menu reachable in zen mode, so touch users can leave it. */
+  body.zen .topbar { opacity:1; transform:none; }
+  body.zen .dock { transform:translateX(105%); }
+  body.zen.mobile-menu-open .dock { transform:translateX(0); pointer-events:auto; }
+}
+
+</style>
+</head>
+<body data-mode="grid">
+  <canvas id="stage" aria-label="Animated visual instrument canvas" role="img"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" id="brand" aria-label="Kinetone — reset the stage">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-text">
+        <b>Kinetone</b>
+        <small>by Alan835217</small>
+      </span>
+    </a>
+
+    <button class="mobile-menu-button" id="mobileMenuButton" type="button" aria-controls="dock" aria-expanded="false" aria-label="Open controls">☰ <span>Controls</span></button>
+
+    <nav class="controls" aria-label="Instrument controls">
+      <div class="mode-switch" id="modeSwitch" role="group" aria-label="Visual world">
+        <span class="mode-thumb" aria-hidden="true"></span>
+        <button type="button" data-set-mode="grid" class="is-active" aria-pressed="true">Grid</button>
+        <button type="button" data-set-mode="flux" aria-pressed="false">Flux</button>
+      </div>
+      <button class="text-button" id="demoButton" type="button" aria-pressed="false">
+        <span class="control-index">01</span> Demo
+      </button>
+      <button class="text-button" id="zenButton" type="button" aria-pressed="false">
+        <span class="control-index">02</span> Zen
+      </button>
+      <button class="text-button" id="helpButton" type="button" aria-haspopup="dialog">
+        <span class="control-index">03</span> How to play
+      </button>
+      <button class="text-button" id="appButton" type="button" aria-haspopup="dialog">
+        <span class="control-index">04</span> App
+      </button>
+      <button class="text-button visualizer-open" id="visualizerButton" type="button" aria-controls="visualizerPanel" aria-expanded="false">♫ <span>Visualize audio</span></button>
+      <button class="sound-button is-on" id="soundButton" type="button" aria-pressed="true">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span id="soundLabel">Sound on</span>
+      </button>
+    </nav>
+  </header>
+
+  <section class="visualizer-panel" id="visualizerPanel" aria-label="Audio visualizer" hidden>
+    <div class="visualizer-heading"><div><span class="viz-kicker">YOUR AUDIO · YOUR VISUALS</span><h2>Audio visualizer</h2></div><button class="viz-close" id="vizHide" type="button" aria-label="Hide audio visualizer controls">×</button></div>
+    <p class="viz-copy">Choose a clip to animate this world. Your file stays on your device.</p>
+    <div class="viz-actions"><button id="vizChoose" type="button">Choose audio</button><button id="vizExit" type="button" disabled>Exit mode</button></div>
+    <input id="vizFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" hidden>
+    <p class="viz-filename" id="vizStatus" aria-live="polite">No clip selected</p>
+    <audio id="vizAudio" controls preload="metadata" aria-label="Audio clip playback"></audio>
+    <label class="viz-sensitivity" for="vizSensitivity">Visual sensitivity <output id="vizSensitivityValue">65%</output></label>
+    <input id="vizSensitivity" type="range" min="10" max="100" value="65" aria-label="Visual sensitivity">
+    <p class="viz-note">Instrument sounds are off in visualizer mode. Grid, Flux and palettes still work.</p>
+  </section>
+
+  <main>
+    <section class="intro" id="intro" aria-labelledby="introTitle">
+      <p class="eyebrow"><span></span> Two worlds · one keyboard</p>
+      <h1 id="introTitle">Make<br><em>a mark.</em></h1>
+      <div class="intro-instruction">
+        <span class="enter-key">A</span>
+        <p><strong>Press any letter</strong><br>or tap anywhere to begin</p>
+      </div>
+    </section>
+
+    <aside class="note-readout" id="noteReadout" aria-live="polite" aria-atomic="true">
+      <span class="note-number">KEY —</span>
+      <strong>Ready</strong>
+      <em id="readoutMeta">Grid · Volt</em>
+      <em id="deviceBadge" class="device-badge" hidden></em>
+    </aside>
+  </main>
+
+  <section class="dock" id="dock" aria-label="Instrument studio">
+    <button class="dock-grip" id="dockToggle" type="button" aria-expanded="true" aria-label="Hide the studio panel">
+      <span></span>
+    </button>
+
+    <div class="mobile-drawer-head"><span>STUDIO / CONTROLS</span><button id="mobileMenuClose" type="button" aria-label="Close controls">×</button></div>
+    <div id="mobileControlsSlot"></div>
+    <div class="dock-inner">
+      <div class="dock-col col-world">
+        <header class="col-head"><span class="idx">01</span> World <em id="paletteName">Volt</em><button class="fold" type="button" aria-expanded="true" aria-label="Collapse the world section"><span></span></button></header>
+        <div class="swatches" id="swatches" role="group" aria-label="Colour palette"></div>
+
+        <label class="field">
+          <span>Scale</span>
+          <select id="scaleSelect" aria-label="Musical scale"></select>
+        </label>
+
+        <label class="field slider">
+          <span>Volume</span>
+          <input type="range" id="volumeSlider" min="0" max="100" value="72" aria-label="Volume">
+          <b id="volumeValue">72</b>
+        </label>
+        <label class="field slider">
+          <span>Space</span>
+          <input type="range" id="spaceSlider" min="0" max="100" value="30" aria-label="Reverb and delay amount">
+          <b id="spaceValue">30</b>
+        </label>
+
+        <div class="chip-row">
+          <button class="chip" id="trailsButton" type="button" aria-pressed="false">Trails</button>
+          <button class="chip" id="fullscreenButton" type="button">Fullscreen</button>
+          <button class="chip" id="snapshotButton" type="button">Save PNG</button>
+          <button class="chip" id="shareButton" type="button">Share</button>
+          <button class="chip mobile-only" id="demoChip" type="button" aria-pressed="false">Demo</button>
+          <button class="chip mobile-only" id="zenChip" type="button" aria-pressed="false">Zen</button>
+        </div>
+      </div>
+
+      <div class="dock-col col-keys">
+        <header class="col-head"><span class="idx">02</span> Keyboard <em>26 voices</em><button class="fold" type="button" aria-expanded="true" aria-label="Collapse the keyboard section"><span></span></button></header>
+        <div class="keyboard-rows" id="keyboard">
+          <div class="key-row" data-row="1"></div>
+          <div class="key-row" data-row="2"></div>
+          <div class="key-row" data-row="3"></div>
+        </div>
+        <div class="shortcut-bar">
+          <span><kbd>A–Z</kbd> play</span>
+          <span><kbd>Space</kbd> palette</span>
+          <span><kbd>⇧M</kbd> world</span>
+          <span><kbd>Esc</kbd> clear</span>
+        </div>
+      </div>
+
+      <div class="dock-col col-loop">
+        <header class="col-head"><span class="idx">03</span> Loop <em id="loopStatus">Empty</em><button class="fold" type="button" aria-expanded="true" aria-label="Collapse the loop section"><span></span></button></header>
+
+        <div class="transport">
+          <button class="transport-btn rec" id="recButton" type="button" aria-pressed="false"><i></i> Rec</button>
+          <button class="transport-btn" id="playButton" type="button" aria-pressed="false"><i></i> Play</button>
+          <button class="transport-btn ghost" id="undoButton" type="button">Undo</button>
+          <button class="transport-btn ghost" id="clearLoopButton" type="button">Clear</button>
+        </div>
+
+        <div class="playhead" id="playhead" aria-hidden="true">
+          <div class="playhead-fill" id="playheadFill"></div>
+          <div class="beat-dots" id="beatDots"></div>
+        </div>
+
+        <div class="chip-row loop-fields">
+          <div class="stepper" role="group" aria-label="Tempo">
+            <span>BPM</span>
+            <button type="button" id="bpmDown" aria-label="Slower">−</button>
+            <b id="bpmValue">96</b>
+            <button type="button" id="bpmUp" aria-label="Faster">+</button>
+          </div>
+          <button class="chip is-on" id="quantizeButton" type="button" aria-pressed="true">Quantize</button>
+          <button class="chip" id="metroButton" type="button" aria-pressed="false">Click</button>
+        </div>
+
+        <button class="wide-button" id="exportButton" type="button">
+          <span id="exportLabel">Export loop as audio</span><em>↗</em>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <button class="audio-unlock" id="audioUnlock" type="button" hidden>
+    <span>Sound is blocked by the browser</span><b>Tap to enable</b>
+  </button>
+
+  <div class="zen-hint" id="zenHint" aria-hidden="true">Press <kbd>⇧H</kbd> to bring the studio back</div>
+  <div class="flash-label" id="flashLabel" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="closeModal" type="button" aria-label="Close how to play">×</button>
+      <p class="eyebrow"><span></span> How to play</p>
+      <h2 id="modalTitle">Your keyboard<br>is the instrument.</h2>
+      <div class="modal-grid">
+        <div><b>01</b><p>Every letter A–Z fires its own sound and its own animated form. Tap or drag the canvas on touch screens — position picks the voice.</p></div>
+        <div><b>02</b><p><strong>Grid</strong> is sharp, editorial, hard-edged. <strong>Flux</strong> is fluid, glowing and organic. Press <kbd>⇧M</kbd> to swap worlds, <kbd>Space</kbd> for a new palette.</p></div>
+        <div><b>03</b><p>Hit <strong>Rec</strong> and play — two bars loop forever. Keep recording to layer takes, <strong>Undo</strong> peels the last one off, then export the loop as audio.</p></div>
+      </div>
+      <div class="modal-keys">
+        <span><kbd>A–Z</kbd> play</span>
+        <span><kbd>Space</kbd> palette</span>
+        <span><kbd>⇧M</kbd> world</span>
+        <span><kbd>⇧R</kbd> record</span>
+        <span><kbd>⇧P</kbd> play / stop</span>
+        <span><kbd>⇧U</kbd> undo take</span>
+        <span><kbd>⇧D</kbd> demo</span>
+        <span><kbd>⇧H</kbd> zen mode</span>
+        <span><kbd>⇧F</kbd> fullscreen</span>
+        <span><kbd>⇧S</kbd> save PNG</span>
+        <span><kbd>Esc</kbd> clear stage</span>
+        <span><kbd>1–6</kbd> palettes</span>
+        <span><kbd>⇧T</kbd> trails</span>
+        <span><kbd>⇧C</kbd> clear loop</span>
+        <span><kbd>⇧A</kbd> app &amp; devices</span>
+        <span><kbd>?</kbd> this panel</span>
+      </div>
+      <button class="primary-button" id="startButton" type="button">Start playing <span>↗</span></button>
+      <p class="modal-footnote">Sound is synthesised live with the Web Audio API. Nothing is recorded, uploaded or sent anywhere — everything stays in this tab.</p>
+    </section>
+  </div>
+
+
+  <div class="modal-backdrop" id="appModal" hidden>
+    <section class="modal modal-app" role="dialog" aria-modal="true" aria-labelledby="appTitle">
+      <button class="modal-close" id="closeApp" type="button" aria-label="Close app settings">×</button>
+      <p class="eyebrow"><span></span> Application</p>
+      <h2 id="appTitle">One page.<br>Every screen.</h2>
+
+      <div class="app-grid">
+        <article class="app-card">
+          <h3><b>01</b> Install</h3>
+          <p id="installHelp">Checking this device…</p>
+          <button class="card-button" id="installButton" type="button">Install Kinetone <span>↗</span></button>
+          <ul class="cap-list">
+            <li><span>Works with no connection</span><b>yes</b></li>
+            <li><span>Fullscreen, no browser chrome</span><b>yes</b></li>
+            <li><span>Home screen / desktop icon</span><b>yes</b></li>
+            <li><span>Shortcuts: Grid, Flux, Demo</span><b>yes</b></li>
+          </ul>
+          <p class="app-note" id="offlineStatus">Offline: checking…</p>
+        </article>
+
+        <article class="app-card">
+          <h3><b>02</b> Inputs</h3>
+          <ul class="cap-list" id="capList"></ul>
+          <div class="chip-row">
+            <button class="chip" id="midiButton" type="button">Enable MIDI</button>
+            <button class="chip" id="hapticsButton" type="button" aria-pressed="false">Haptics</button>
+            <button class="chip" id="wakeButton" type="button" aria-pressed="false">Keep awake</button>
+          </div>
+          <p class="app-note">Gamepad: face buttons and bumpers play voices, the left stick moves them, Start / Select change palette.</p>
+        </article>
+
+        <article class="app-card">
+          <h3><b>03</b> Display</h3>
+          <label class="field">
+            <span>Quality</span>
+            <select id="qualitySelect" aria-label="Render quality">
+              <option value="auto">Auto (adaptive)</option>
+              <option value="high">High</option>
+              <option value="lean">Lean (battery saver)</option>
+            </select>
+          </label>
+          <div class="chip-row">
+            <button class="chip" id="fullscreenButton2" type="button">Fullscreen</button>
+            <button class="chip" id="resetButton" type="button">Reset settings</button>
+          </div>
+          <p class="app-note" id="deviceInfo"></p>
+        </article>
+
+        <article class="app-card">
+          <h3><b>04</b> Loop library</h3>
+          <div class="library-save">
+            <input type="text" id="loopName" placeholder="Name this loop" maxlength="40" aria-label="Loop name">
+            <button class="card-button compact" id="saveLoopButton" type="button">Save</button>
+          </div>
+          <ul class="library-list" id="libraryList"></ul>
+          <div class="chip-row">
+            <button class="chip" id="exportLibraryButton" type="button">Export</button>
+            <button class="chip" id="importLibraryButton" type="button">Import</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <p class="app-note" id="libraryNote">Saved on this device only.</p>
+        </article>
+      </div>
+
+      <p class="modal-footnote">Created by <strong>Parmeshwar Kumar Mahto</strong> · <a class="creator-link" href="https://github.com/Alan835217" target="_blank" rel="noopener noreferrer">Alan835217 on GitHub ↗</a></p>
+      <p class="modal-footnote">Kinetone is a progressive web app: it installs to your home screen or desktop, runs fullscreen, and keeps working with no connection. Audio, loops and settings never leave this device.</p>
+    </section>
+  </div>
+
+  <script>
+/* ---- audio.js ---- */
+/* Kinetone — sound engine.
+   Everything is synthesised live: 26 voices, a scale mapper,
+   a delay + reverb send, and a MediaRecorder tap for loop export. */
+
+const SCALES = [
+  { id: 'pent', name: 'Minor pentatonic', steps: [0, 3, 5, 7, 10] },
+  { id: 'major', name: 'Major pentatonic', steps: [0, 2, 4, 7, 9] },
+  { id: 'dorian', name: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
+  { id: 'insen', name: 'In sen (Japanese)', steps: [0, 1, 5, 7, 10] },
+  { id: 'whole', name: 'Whole tone', steps: [0, 2, 4, 6, 8, 10] },
+  { id: 'chrom', name: 'Chromatic', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
+];
+
+const VOICES = [
+  ['Anchor', 'kick'], ['Bloom', 'pluck'], ['Crackle', 'hat'], ['Drop', 'bell'],
+  ['Echo', 'sweep'], ['Flare', 'chord'], ['Glass', 'glass'], ['Halo', 'pad'],
+  ['Impulse', 'blip'], ['Jolt', 'zap'], ['Knock', 'rim'], ['Lift', 'marimba'],
+  ['Morse', 'click'], ['Nova', 'snare'], ['Orbit', 'shimmer'], ['Pluck', 'harp'],
+  ['Quartz', 'glass'], ['Rush', 'sweep'], ['Spark', 'hat'], ['Tilt', 'tom'],
+  ['Ultraviolet', 'sub'], ['Vapor', 'pad'], ['Wave', 'stab'], ['X-ray', 'blip'],
+  ['Yield', 'chime'], ['Zap', 'crash']
+];
+
+class SoundEngine {
+  constructor() {
+    this.context = null;
+    this.enabled = true;
+    this.visualizerMuted = false;
+    this.volume = 0.72;
+    this.space = 0.30;
+    this.scale = SCALES[0];
+    this.bpm = 96;
+    this.recorder = null;
+    this.chunks = [];
+  }
+
+  get ready() { return !!this.context; }
+
+  ensure() {
+    if (!this.context) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      this.context = new AC();
+      this.buildGraph();
+    }
+    if (this.context.state === 'suspended' || this.context.state === 'interrupted') {
+      this.context.resume().catch(() => {});
+    }
+    return true;
+  }
+
+  /* Same graph, any context — this is what lets us bounce a loop offline
+     on browsers with no MediaRecorder (Safari / WebKit). */
+  buildGraph() {
+      const ac = this.context;
+
+      this.master = ac.createGain();
+      this.master.gain.value = this.enabled ? this.masterLevel() : 0.0001;
+
+      this.comp = ac.createDynamicsCompressor();
+      this.comp.threshold.value = -16;
+      this.comp.knee.value = 20;
+      this.comp.ratio.value = 5;
+      this.comp.attack.value = 0.004;
+      this.comp.release.value = 0.2;
+
+      this.master.connect(this.comp);
+      this.outputGate = ac.createGain();
+      this.outputGate.gain.value = this.visualizerMuted ? 0 : 1;
+      this.comp.connect(this.outputGate);
+      this.outputGate.connect(ac.destination);
+
+      if (ac.createMediaStreamDestination) {
+        this.tap = ac.createMediaStreamDestination();
+        this.comp.connect(this.tap);
+      }
+
+      // shared voice bus
+      this.bus = ac.createGain();
+      this.bus.gain.value = 1;
+      this.bus.connect(this.master);
+
+      // fx send: parallel delay + convolution reverb
+      this.send = ac.createGain();
+      this.send.gain.value = this.space * 0.85;
+      this.bus.connect(this.send);
+
+      this.delay = ac.createDelay(1.5);
+      this.delay.delayTime.value = this.delayTime();
+      this.feedback = ac.createGain();
+      this.feedback.gain.value = 0.34;
+      this.delayTone = ac.createBiquadFilter();
+      this.delayTone.type = 'lowpass';
+      this.delayTone.frequency.value = 2600;
+      this.delayWet = ac.createGain();
+      this.delayWet.gain.value = 0.5;
+      this.send.connect(this.delay);
+      this.delay.connect(this.delayTone);
+      this.delayTone.connect(this.feedback);
+      this.feedback.connect(this.delay);
+      this.delay.connect(this.delayWet);
+      this.delayWet.connect(this.master);
+
+      this.verb = ac.createConvolver();
+      this.verb.buffer = this.impulse(2.4, 2.6);
+      this.verbWet = ac.createGain();
+      this.verbWet.gain.value = 0.85;
+      this.send.connect(this.verb);
+      this.verb.connect(this.verbWet);
+      this.verbWet.connect(this.master);
+
+      this.noiseBuffer = this.noise(2);
+  }
+
+  initOffline(context) {
+    this.context = context;
+    this.offlineMode = true;
+    this.buildGraph();
+    return this;
+  }
+
+  get state() { return this.context ? this.context.state : 'none'; }
+
+  /* iOS only starts an AudioContext inside a real gesture, and suspends it on
+     calls, Siri, or backgrounding — call this from every first-touch path. */
+  unlock() {
+    if (!this.ensure()) return false;
+    const ac = this.context;
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    if (!this.unlocked) {
+      try {
+        const buffer = ac.createBuffer(1, 1, ac.sampleRate);
+        const source = ac.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ac.destination);
+        source.start(0);
+        this.unlocked = true;
+      } catch (error) { /* ignore */ }
+    }
+    return true;
+  }
+
+  setVisualizerMuted(muted) {
+    this.visualizerMuted = muted;
+    if (this.outputGate) {
+      const now = this.context.currentTime;
+      this.outputGate.gain.cancelScheduledValues(now);
+      this.outputGate.gain.setValueAtTime(muted ? 0 : 1, now);
+    }
+  }
+
+  masterLevel() { return Math.pow(this.volume, 1.4) * 0.72; }
+  delayTime() { return Math.min(1.4, (60 / this.bpm) * 0.75); }
+
+  noise(seconds) {
+    const ac = this.context;
+    const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * seconds), ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = last * 0.12 + white * 0.88;
+      data[i] = last;
+    }
+    return buffer;
+  }
+
+  impulse(seconds, decay) {
+    const ac = this.context;
+    const length = Math.floor(ac.sampleRate * seconds);
+    const buffer = ac.createBuffer(2, length, ac.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = buffer.getChannelData(channel);
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (1 - t * 0.2);
+      }
+    }
+    return buffer;
+  }
+
+  setVolume(value) {
+    this.volume = value;
+    if (this.master && this.enabled) {
+      this.master.gain.setTargetAtTime(this.masterLevel(), this.context.currentTime, 0.03);
+    }
+  }
+
+  setSpace(value) {
+    this.space = value;
+    if (this.send) this.send.gain.setTargetAtTime(value * 0.85, this.context.currentTime, 0.05);
+  }
+
+  setBpm(bpm) {
+    this.bpm = bpm;
+    if (this.delay) this.delay.delayTime.setTargetAtTime(this.delayTime(), this.context.currentTime, 0.08);
+  }
+
+  setScale(id) {
+    this.scale = SCALES.find(s => s.id === id) || SCALES[0];
+  }
+
+  frequency(index) {
+    const steps = this.scale.steps;
+    const octave = Math.min(3, Math.floor(index / steps.length));
+    const semitone = steps[index % steps.length] + octave * 12;
+    return 130.81 * Math.pow(2, semitone / 12);
+  }
+
+  output(pan) {
+    const gain = this.context.createGain();
+    if (this.context.createStereoPanner) {
+      const panner = this.context.createStereoPanner();
+      panner.pan.value = Math.max(-0.8, Math.min(0.8, pan || 0));
+      gain.connect(panner);
+      panner.connect(this.bus);
+    } else {
+      gain.connect(this.bus);
+    }
+    return gain;
+  }
+
+  env(node, now, peak, attack, decay) {
+    const g = node.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(0.0001, now);
+    g.exponentialRampToValueAtTime(Math.max(0.0002, peak), now + attack);
+    g.exponentialRampToValueAtTime(0.0001, now + attack + decay);
+  }
+
+  tone(type, freq, out, now, duration, peak, attack = 0.006) {
+    const osc = this.context.createOscillator();
+    const gain = this.context.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    this.env(gain, now, peak, attack, duration);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(now);
+    osc.stop(now + attack + duration + 0.05);
+    return { osc, gain };
+  }
+
+  hiss(out, now, duration, peak, type, cutoff, q = 1.2) {
+    const source = this.context.createBufferSource();
+    const filter = this.context.createBiquadFilter();
+    const gain = this.context.createGain();
+    source.buffer = this.noiseBuffer;
+    source.playbackRate.value = 0.8 + Math.random() * 0.5;
+    filter.type = type;
+    filter.frequency.setValueAtTime(cutoff, now);
+    filter.Q.value = q;
+    this.env(gain, now, peak, 0.003, duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(now, Math.random() * 0.5);
+    source.stop(now + duration + 0.06);
+    return { source, filter, gain };
+  }
+
+  filterFor(type, cutoff, q) {
+    const filter = this.context.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = cutoff;
+    filter.Q.value = q;
+    return filter;
+  }
+
+  /* ---------------- voices ---------------- */
+
+  kick(now, out, f) {
+    const { osc } = this.tone('sine', 160, out, now, 0.42, 0.95, 0.004);
+    osc.frequency.exponentialRampToValueAtTime(46, now + 0.13);
+    this.hiss(out, now, 0.03, 0.16, 'lowpass', 220);
+  }
+
+  snare(now, out) {
+    this.hiss(out, now, 0.17, 0.34, 'bandpass', 1900, 0.8);
+    const { osc } = this.tone('triangle', 190, out, now, 0.11, 0.24);
+    osc.frequency.exponentialRampToValueAtTime(120, now + 0.1);
+  }
+
+  hat(now, out, f, index) {
+    const open = index % 2 === 0;
+    this.hiss(out, now, open ? 0.16 : 0.045, 0.22, 'highpass', 7200, 1.6);
+  }
+
+  crash(now, out) {
+    const { filter } = this.hiss(out, now, 1.15, 0.2, 'highpass', 4200, 0.7);
+    filter.frequency.exponentialRampToValueAtTime(2200, now + 1.1);
+  }
+
+  rim(now, out) {
+    this.tone('square', 1750, out, now, 0.035, 0.16);
+    this.hiss(out, now, 0.03, 0.14, 'bandpass', 3200, 3);
+  }
+
+  tom(now, out, f) {
+    const pitch = Math.max(70, f * 0.55);
+    const { osc } = this.tone('sine', pitch * 1.7, out, now, 0.32, 0.6);
+    osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.18);
+    this.hiss(out, now, 0.05, 0.07, 'lowpass', 900);
+  }
+
+  click(now, out, f) {
+    const { osc } = this.tone('square', f * 3, out, now, 0.05, 0.15);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(90, f * 0.6), now + 0.05);
+  }
+
+  blip(now, out, f) {
+    const { osc } = this.tone('sine', f * 1.5, out, now, 0.14, 0.3);
+    osc.frequency.exponentialRampToValueAtTime(f * 3.2, now + 0.12);
+  }
+
+  zap(now, out, f) {
+    const { osc } = this.tone('sawtooth', f * 4, out, now, 0.18, 0.22);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(60, f * 0.4), now + 0.17);
+    this.hiss(out, now, 0.07, 0.1, 'highpass', 3600);
+  }
+
+  pluck(now, out, f) {
+    const filter = this.filterFor('lowpass', 4600, 7);
+    filter.frequency.setValueAtTime(4600, now);
+    filter.frequency.exponentialRampToValueAtTime(480, now + 0.42);
+    filter.connect(out);
+    const a = this.tone('triangle', f * 2, filter, now, 0.42, 0.36);
+    const b = this.tone('square', f * 2.01, filter, now, 0.24, 0.1);
+    a.osc.detune.value = -5;
+    b.osc.detune.value = 7;
+  }
+
+  harp(now, out, f) {
+    [1, 2, 3].forEach((ratio, i) => {
+      const part = this.tone('sine', f * ratio, out, now, 0.55 - i * 0.13, [0.3, 0.12, 0.05][i], 0.004);
+      part.osc.detune.value = i * 4;
+    });
+  }
+
+  bell(now, out, f) {
+    [1, 2.01, 3.98].forEach((ratio, i) => {
+      const part = this.tone('sine', f * 1.35 * ratio, out, now, 0.8 - i * 0.12, [0.28, 0.13, 0.05][i]);
+      part.osc.detune.value = i * 3;
+    });
+  }
+
+  chime(now, out, f) {
+    [1, 2.76, 5.4].forEach((ratio, i) => {
+      this.tone('sine', f * 2 * ratio, out, now, 1.1 - i * 0.25, [0.2, 0.09, 0.04][i], 0.004);
+    });
+  }
+
+  glass(now, out, f) {
+    const filter = this.filterFor('highpass', 400, 0.7);
+    filter.connect(out);
+    [1, 1.5, 2.5].forEach((ratio, i) => {
+      const part = this.tone('triangle', f * 2 * ratio, filter, now, 0.9 - i * 0.2, [0.16, 0.09, 0.05][i], 0.02);
+      part.osc.detune.value = [-6, 5, 9][i];
+    });
+  }
+
+  marimba(now, out, f) {
+    const a = this.tone('sine', f * 2, out, now, 0.3, 0.34, 0.003);
+    this.tone('sine', f * 8, out, now, 0.08, 0.07, 0.002);
+    a.osc.detune.value = -3;
+  }
+
+  chord(now, out, f) {
+    [1, 1.25, 1.5].forEach((ratio, i) => {
+      const part = this.tone(i === 1 ? 'triangle' : 'sine', f * ratio, out, now, 0.72, 0.14, 0.01);
+      part.osc.detune.value = [-4, 3, 6][i];
+    });
+  }
+
+  stab(now, out, f) {
+    const filter = this.filterFor('lowpass', 3200, 9);
+    filter.frequency.setValueAtTime(3600, now);
+    filter.frequency.exponentialRampToValueAtTime(700, now + 0.24);
+    filter.connect(out);
+    [1, 1.2, 1.5].forEach((ratio, i) => {
+      const part = this.tone('sawtooth', f * ratio, filter, now, 0.26, 0.13, 0.005);
+      part.osc.detune.value = [-8, 6, 12][i];
+    });
+  }
+
+  pad(now, out, f) {
+    const filter = this.filterFor('lowpass', 1500, 2);
+    filter.frequency.setValueAtTime(700, now);
+    filter.frequency.linearRampToValueAtTime(2100, now + 0.5);
+    filter.connect(out);
+    [1, 1.5, 2].forEach((ratio, i) => {
+      const part = this.tone('sawtooth', f * ratio, filter, now, 1.15, 0.1, 0.14);
+      part.osc.detune.value = [-9, 7, 4][i];
+    });
+  }
+
+  sub(now, out, f) {
+    const filter = this.filterFor('lowpass', 520, 4);
+    filter.connect(out);
+    const base = Math.max(45, f * 0.5);
+    this.tone('sawtooth', base, filter, now, 0.5, 0.22);
+    this.tone('sine', base * 0.5, out, now, 0.6, 0.4, 0.01);
+  }
+
+  sweep(now, out, f) {
+    const filter = this.filterFor('bandpass', 280, 8);
+    filter.frequency.setValueAtTime(280, now);
+    filter.frequency.exponentialRampToValueAtTime(4400, now + 0.3);
+    filter.connect(out);
+    const { osc } = this.tone('sawtooth', f * 0.5, filter, now, 0.34, 0.24);
+    osc.frequency.exponentialRampToValueAtTime(f * 2.2, now + 0.3);
+  }
+
+  shimmer(now, out, f) {
+    for (let i = 0; i < 5; i++) {
+      const part = this.tone('sine', f * (2 + i * 0.5), out, now + i * 0.035, 0.9 - i * 0.1, 0.075, 0.02);
+      part.osc.detune.value = (Math.random() - 0.5) * 24;
+    }
+  }
+
+  metronome(accent) {
+    if (!this.enabled || !this.ensure()) return;
+    const now = this.context.currentTime;
+    const gain = this.context.createGain();
+    gain.connect(this.master);
+    this.tone('sine', accent ? 1700 : 1180, gain, now, 0.035, accent ? 0.16 : 0.09, 0.002);
+  }
+
+  play(index, pan = 0, velocity = 1, when = null) {
+    if (!this.enabled) return;
+    if (!this.offlineMode && !this.ensure()) return;
+    const now = (when === null ? this.context.currentTime : when) + 0.001;
+    const out = this.output(pan);
+    out.gain.value = velocity;
+    const f = this.frequency(index);
+    const kind = VOICES[index % VOICES.length][1];
+    const fn = this[kind];
+    if (typeof fn === 'function') fn.call(this, now, out, f, index);
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    if (this.enabled) this.ensure();
+    if (this.master) {
+      const now = this.context.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
+      this.master.gain.linearRampToValueAtTime(this.enabled ? this.masterLevel() : 0.0001, now + 0.09);
+    }
+    return this.enabled;
+  }
+
+  /* ---------------- loop export ---------------- */
+
+  get canExport() {
+    return typeof window.MediaRecorder !== 'undefined' &&
+      !!(this.context && this.tap) &&
+      ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+        .some(t => window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(t));
+  }
+
+  startExport() {
+    if (!this.ensure() || !this.tap || typeof window.MediaRecorder === 'undefined') return null;
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const mime = candidates.find(t => window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(t));
+    if (!mime) return null;
+    this.chunks = [];
+    try {
+      this.recorder = new window.MediaRecorder(this.tap.stream, { mimeType: mime });
+    } catch (error) {
+      this.recorder = null;
+      return null;
+    }
+    this.recorder.ondataavailable = event => { if (event.data && event.data.size) this.chunks.push(event.data); };
+    this.recorder.start();
+    return mime;
+  }
+
+  stopExport() {
+    return new Promise(resolve => {
+      if (!this.recorder || this.recorder.state === 'inactive') { resolve(null); return; }
+      const recorder = this.recorder;
+      recorder.onstop = () => {
+        const blob = new Blob(this.chunks, { type: recorder.mimeType || 'audio/webm' });
+        this.chunks = [];
+        this.recorder = null;
+        resolve({ blob, ext: (recorder.mimeType || '').includes('mp4') ? 'm4a' : 'webm' });
+      };
+      recorder.stop();
+    });
+  }
+}
+
+/* ---------------- universal offline bounce ---------------- */
+
+function encodeWav(buffer) {
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const frames = buffer.length;
+  const bytes = 44 + frames * channels * 2;
+  const view = new DataView(new ArrayBuffer(bytes));
+  const text = (offset, value) => {
+    for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+  };
+  text(0, 'RIFF');
+  view.setUint32(4, bytes - 8, true);
+  text(8, 'WAVE');
+  text(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true);
+  view.setUint32(24, buffer.sampleRate, true);
+  view.setUint32(28, buffer.sampleRate * channels * 2, true);
+  view.setUint16(32, channels * 2, true);
+  view.setUint16(34, 16, true);
+  text(36, 'data');
+  view.setUint32(40, frames * channels * 2, true);
+
+  const data = [];
+  for (let c = 0; c < channels; c++) data.push(buffer.getChannelData(c));
+  let offset = 44;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < channels; c++) {
+      const sample = Math.max(-1, Math.min(1, data[c][i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([view.buffer], { type: 'audio/wav' });
+}
+
+/* Renders one loop pass with an OfflineAudioContext and returns a WAV blob.
+   Works in every browser that has Web Audio — no MediaRecorder required. */
+async function renderLoopToWav({ events, loopMs, bpm, scaleId, volume, space, sampleRate = 44100 }) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!OAC || !events || !events.length) return null;
+  const seconds = loopMs / 1000 + 1.4; // leave room for the reverb tail
+  const context = new OAC(2, Math.ceil(seconds * sampleRate), sampleRate);
+  const engine = new SoundEngine();
+  engine.enabled = true;
+  engine.volume = volume;
+  engine.space = space;
+  engine.bpm = bpm;
+  engine.setScale(scaleId);
+  engine.initOffline(context);
+  events.forEach(event => {
+    const pan = (Number.isFinite(event.nx) ? event.nx : 0.5) * 2 - 1;
+    engine.play(event.index, pan, 0.9, Math.max(0, event.t / 1000));
+  });
+  const buffer = await context.startRendering();
+  return encodeWav(buffer);
+}
+
+
+/* ---- visuals.js ---- */
+/* Kinetone — visual engine.
+   One shape system, two renderers:
+   grid = hard-edged editorial geometry, flux = fluid additive glow. */
+
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+  const value = parseInt(full, 16);
+  return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+}
+
+function rgba(hex, alpha) {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+}
+
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.shapes = [];
+    this.mode = 'grid';
+    this.trails = false;
+    this.pulseValue = 0;
+    this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.maxShapes = 22;
+    this.quality = 2;            // 2 = full, 1 = medium, 0 = lean
+    this.qualityMode = 'auto';
+    this.frameAvg = 16;
+    this.frameCount = 0;
+    this.lastFrame = 0;
+    this.width = 1;
+    this.height = 1;
+    this.palette = null;
+    this.font = (window.getComputedStyle(document.body).fontFamily || 'Helvetica, Arial, sans-serif');
+    this.orbCanvas = document.createElement('canvas');
+    this.orbCtx = this.orbCanvas.getContext('2d');
+    this.gridCanvas = document.createElement('canvas');
+    this.gridCtx = this.gridCanvas.getContext('2d');
+    this.glowSprites = new Map();
+    this.resize();
+  }
+
+  resize() {
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    const fluxScale = [0.62, 0.74, 0.85][this.quality];
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2) * (this.mode === 'flux' ? fluxScale : 1);
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.canvas.style.width = this.width + 'px';
+    this.canvas.style.height = this.height + 'px';
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.orbCanvas.width = Math.max(1, Math.ceil(this.width / 4));
+    this.orbCanvas.height = Math.max(1, Math.ceil(this.height / 4));
+    this.gridDirty = true;
+    this.dirty = true;
+  }
+
+  buildGridCache() {
+    const c = this.gridCanvas;
+    const ctx = this.gridCtx;
+    c.width = Math.max(1, Math.round(this.width));
+    c.height = Math.max(1, Math.round(this.height));
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = this.palette.line;
+    ctx.lineWidth = 1;
+    const grid = Math.max(48, Math.min(74, this.width / 18));
+    ctx.beginPath();
+    for (let x = grid; x < this.width; x += grid) { ctx.moveTo(x, 0); ctx.lineTo(x, this.height); }
+    for (let y = grid; y < this.height; y += grid) { ctx.moveTo(0, y); ctx.lineTo(this.width, y); }
+    ctx.stroke();
+    this.gridDirty = false;
+  }
+
+  setPalette(palette) {
+    this.palette = palette;
+    this.gridDirty = true;
+    this.dirty = true;
+  }
+
+  setMode(mode) {
+    if (this.mode === mode) { this.dirty = true; return; }
+    this.mode = mode;
+    this.resize();
+  }
+
+  setTrails(on) {
+    this.trails = on;
+    this.dirty = true;
+  }
+
+  clear() {
+    this.shapes.length = 0;
+    this.dirty = true;
+  }
+
+  pulse(strength = 1) {
+    this.pulseValue = Math.min(1.4, this.pulseValue + strength);
+  }
+
+  wipe(color) {
+    this.shapes.push({
+      kind: 10, birth: performance.now(), duration: 820,
+      x: this.width / 2, y: this.height / 2,
+      size: Math.max(this.width, this.height), color, secondary: color,
+      letter: '', index: 0, rotation: -0.22, particles: []
+    });
+  }
+
+  spawn(index, letter, x, y) {
+    const p = this.palette;
+    const colors = [p.accent, p.secondary, p.third, p.fg];
+    const count = this.reduceMotion ? 0 : Math.round((5 + (index % 7)) * [0.34, 0.65, 1][this.quality]);
+    const shape = {
+      kind: index % 10,
+      birth: performance.now(),
+      duration: this.reduceMotion ? 340 : 760 + (index % 5) * 160,
+      x: Number.isFinite(x) ? x : this.width * (0.2 + Math.random() * 0.6),
+      y: Number.isFinite(y) ? y : this.height * (0.18 + Math.random() * 0.55),
+      size: Math.min(this.width, this.height) * (0.16 + Math.random() * 0.22),
+      rotation: (Math.random() - 0.5) * 1.8,
+      color: colors[index % colors.length],
+      secondary: colors[(index + 1) % colors.length],
+      index,
+      letter,
+      wobble: 2 + (index % 4),
+      particles: Array.from({ length: count }, (_, i) => ({
+        angle: (Math.PI * 2 * i / Math.max(1, count)) + Math.random() * 0.6,
+        speed: 45 + Math.random() * 150,
+        size: 2 + Math.random() * 7
+      }))
+    };
+    this.shapes.push(shape);
+    if (this.shapes.length > this.maxShapes) this.shapes.splice(0, this.shapes.length - this.maxShapes);
+    return shape;
+  }
+
+  /* ---------------- background ---------------- */
+
+  background(now) {
+    const ctx = this.ctx;
+    const p = this.palette;
+    const pulse = this.pulseValue;
+
+    if (this.mode === 'grid') {
+      const smear = this.trails && !this.reduceMotion;
+      const fade = smear ? 0.22 : 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = rgba(p.bg, fade);
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      if (this.gridDirty) this.buildGridCache();
+      ctx.save();
+      // when smearing, the grid re-accumulates every frame — scale it down to match
+      ctx.globalAlpha = Math.min(1, (0.34 + pulse * 0.4) * (smear ? 0.22 : 1));
+      ctx.drawImage(this.gridCanvas, 0, 0, this.width, this.height);
+      ctx.restore();
+      return;
+    }
+
+    const fade = this.trails && !this.reduceMotion ? 0.2 : 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = rgba(p.deep, fade);
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // slow ambient orbs
+    const t = now * 0.00013;
+    const orbs = [
+      { c: p.accent, x: 0.28 + Math.sin(t) * 0.14, y: 0.34 + Math.cos(t * 0.8) * 0.12, r: 0.62 },
+      { c: p.secondary, x: 0.74 + Math.cos(t * 1.1) * 0.13, y: 0.62 + Math.sin(t * 0.9) * 0.13, r: 0.55 },
+      { c: p.third, x: 0.5 + Math.sin(t * 0.6) * 0.2, y: 0.2 + Math.cos(t * 1.3) * 0.1, r: 0.48 }
+    ];
+    const base = (this.trails && !this.reduceMotion ? 0.03 : 0.12) * (1 + pulse * 0.8);
+    const oc = this.orbCtx;
+    const ow = this.orbCanvas.width;
+    const oh = this.orbCanvas.height;
+    const k = ow / Math.max(1, this.width);
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    oc.clearRect(0, 0, ow, oh);
+    oc.globalCompositeOperation = 'lighter';
+    orbs.forEach(orb => {
+      const radius = Math.max(ow, oh) * orb.r;
+      const cx = ow * orb.x;
+      const cy = oh * orb.y;
+      const gradient = oc.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      gradient.addColorStop(0, rgba(orb.c, base));
+      gradient.addColorStop(0.55, rgba(orb.c, base * 0.28));
+      gradient.addColorStop(1, rgba(orb.c, 0));
+      oc.fillStyle = gradient;
+      oc.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    });
+    ctx.drawImage(this.orbCanvas, 0, 0, this.width, this.height);
+  }
+
+  /* ---------------- shared helpers ---------------- */
+
+  glowSprite(color) {
+    let sprite = this.glowSprites.get(color);
+    if (sprite) return sprite;
+    const size = 96;
+    sprite = document.createElement('canvas');
+    sprite.width = size;
+    sprite.height = size;
+    const c = sprite.getContext('2d');
+    const half = size / 2;
+    const gradient = c.createRadialGradient(half, half, 0, half, half, half);
+    gradient.addColorStop(0, rgba(color, 1));
+    gradient.addColorStop(0.35, rgba(color, 0.45));
+    gradient.addColorStop(1, rgba(color, 0));
+    c.fillStyle = gradient;
+    c.fillRect(0, 0, size, size);
+    this.glowSprites.set(color, sprite);
+    return sprite;
+  }
+
+  glowDot(x, y, radius, color, alpha) {
+    if (alpha <= 0.002) return;
+    const r = Math.max(0.6, radius);
+    const ctx = this.ctx;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.drawImage(this.glowSprite(color), x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = 1;
+  }
+
+  strokeGlow(path, color, width, alpha) {
+    const ctx = this.ctx;
+    const passes = [[3.4, 0.07], [1.9, 0.15], [1, 0.62]];
+    for (const [mul, a] of passes) {
+      ctx.beginPath();
+      path();
+      ctx.lineWidth = Math.max(0.6, width * mul);
+      ctx.strokeStyle = rgba(color, alpha * a);
+      ctx.stroke();
+    }
+  }
+
+  polygonPath(sides, radius) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const angle = -Math.PI / 2 + (Math.PI * 2 * i / sides);
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  blobPath(radius, lobes, phase, amount) {
+    const ctx = this.ctx;
+    const steps = 64;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const angle = (Math.PI * 2 * i) / steps;
+      const r = radius * (1 + Math.sin(angle * lobes + phase) * amount + Math.sin(angle * (lobes + 2) - phase * 0.7) * amount * 0.4);
+      const x = Math.cos(angle) * r;
+      const y = Math.sin(angle) * r;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  beam(width, height, color, alpha) {
+    const ctx = this.ctx;
+    const gradient = ctx.createLinearGradient(-width / 2, 0, width / 2, 0);
+    gradient.addColorStop(0, rgba(color, 0));
+    gradient.addColorStop(0.5, rgba(color, alpha));
+    gradient.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(-width / 2, -height / 2, width, height);
+  }
+
+  particles(shape, raw, fade) {
+    if (!shape.particles || !shape.particles.length) return;
+    const ctx = this.ctx;
+    const flux = this.mode === 'flux';
+    ctx.save();
+    if (flux) ctx.globalCompositeOperation = 'lighter';
+    shape.particles.forEach(particle => {
+      const distance = easeOut(raw) * particle.speed;
+      const x = shape.x + Math.cos(particle.angle) * distance;
+      const y = shape.y + Math.sin(particle.angle) * distance;
+      const size = particle.size * (1 - raw * 0.65);
+      if (flux) {
+        this.glowDot(x, y, size * 3.2, shape.secondary, fade * 0.3);
+      } else {
+        ctx.globalAlpha = fade * 0.74;
+        ctx.fillStyle = shape.secondary;
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+      }
+    });
+    ctx.restore();
+  }
+
+  /* ---------------- frame ---------------- */
+
+  setQuality(mode) {
+    this.qualityMode = ['auto', 'high', 'lean'].includes(mode) ? mode : 'auto';
+    this.quality = this.qualityMode === 'lean' ? 0 : 2;
+    this.maxShapes = [10, 16, 22][this.quality];
+    if (this.shapes.length > this.maxShapes) this.shapes.splice(0, this.shapes.length - this.maxShapes);
+    this.frameAvg = 16;
+    this.resize();
+  }
+
+  adapt(now) {
+    if (this.qualityMode !== 'auto') { this.lastFrame = now; return; }
+    if (this.lastFrame) {
+      const delta = Math.min(120, now - this.lastFrame);
+      this.frameAvg += (delta - this.frameAvg) * 0.08;
+    }
+    this.lastFrame = now;
+    this.frameCount += 1;
+    if (this.frameCount % 75 !== 0) return;
+    if (this.frameAvg > 27 && this.quality > 0) {
+      this.quality -= 1;
+      this.maxShapes = [10, 16, 22][this.quality];
+      if (this.shapes.length > this.maxShapes) this.shapes.splice(0, this.shapes.length - this.maxShapes);
+      this.frameAvg = 16;
+      this.resize();
+    }
+  }
+
+  frame(now) {
+    this.adapt(now);
+    this.pulseValue *= 0.9;
+    if (this.pulseValue < 0.002) this.pulseValue = 0;
+    this.background(now);
+
+    const ctx = this.ctx;
+    for (let i = this.shapes.length - 1; i >= 0; i--) {
+      const shape = this.shapes[i];
+      const raw = Math.max(0, Math.min(1, (now - shape.birth) / shape.duration));
+      const fade = raw < 0.68 ? 1 : (1 - raw) / 0.32;
+      ctx.save();
+      ctx.translate(shape.x, shape.y);
+      ctx.rotate(shape.rotation || 0);
+      ctx.lineCap = this.mode === 'flux' ? 'round' : 'square';
+      ctx.lineJoin = this.mode === 'flux' ? 'round' : 'miter';
+      if (this.mode === 'flux') {
+        ctx.globalCompositeOperation = 'lighter';
+        this.drawFlux(shape, raw, Math.max(0, fade), now);
+      } else {
+        ctx.globalAlpha = Math.max(0, fade) * 0.94;
+        this.drawGrid(shape, raw, Math.max(0, fade));
+      }
+      ctx.restore();
+      this.particles(shape, raw, Math.max(0, fade));
+      if (raw >= 1) this.shapes.splice(i, 1);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------------- world 1: grid ---------------- */
+
+  drawGrid(shape, raw, fade) {
+    const ctx = this.ctx;
+    const p = easeOut(raw);
+    const s = shape.size;
+
+    switch (shape.kind) {
+      case 0: {
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = Math.max(2, s * 0.018);
+        for (let i = 0; i < 4; i++) {
+          ctx.globalAlpha = fade * (1 - i * 0.14);
+          ctx.beginPath();
+          ctx.arc(0, 0, s * (0.1 + p * (0.48 + i * 0.19)), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = shape.secondary;
+        ctx.fillRect(-4, -4, 8, 8);
+        break;
+      }
+      case 1: {
+        const w = s * 2.3 * easeInOut(Math.min(1, raw * 1.6));
+        ctx.fillStyle = shape.color;
+        ctx.fillRect(-w / 2, -s * 0.1, w, s * 0.2);
+        ctx.strokeStyle = shape.secondary;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-s * 0.48, -s * 0.48, s * 0.96, s * 0.96);
+        break;
+      }
+      case 2: {
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = Math.max(2, s * 0.024 * (1 - raw * 0.5));
+        for (let i = 0; i < 14; i++) {
+          const a = Math.PI * 2 * i / 14;
+          const inner = s * (0.05 + p * 0.19);
+          const outer = s * (0.16 + p * (0.35 + (i % 3) * 0.13));
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+          ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 3: {
+        ctx.fillStyle = shape.color;
+        for (let i = -3; i <= 3; i++) {
+          const offset = i * s * 0.16;
+          const slide = (1 - p) * (i % 2 ? s : -s);
+          ctx.globalAlpha = fade * (0.45 + Math.abs(i) * 0.08);
+          ctx.fillRect(offset + slide, -s * 0.42, s * 0.1, s * (0.84 - Math.abs(i) * 0.07));
+        }
+        break;
+      }
+      case 4: {
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = Math.max(5, s * 0.08);
+        ctx.setLineDash([s * 0.18, s * 0.06]);
+        ctx.lineDashOffset = -p * s;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * (0.25 + p * 0.36), -Math.PI * 0.25, Math.PI * 1.42);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = shape.secondary;
+        ctx.rotate(p * Math.PI);
+        ctx.fillRect(s * 0.18, -s * 0.035, s * 0.42, s * 0.07);
+        break;
+      }
+      case 5: {
+        ctx.scale(0.4 + p * 0.72, 0.4 + p * 0.72);
+        this.polygonPath(3 + (shape.index % 5), s * 0.54);
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = Math.max(2, s * 0.025);
+        ctx.stroke();
+        ctx.scale(0.58, 0.58);
+        ctx.rotate(-p * Math.PI);
+        this.polygonPath(3 + ((shape.index + 2) % 5), s * 0.54);
+        ctx.fillStyle = shape.secondary;
+        ctx.fill();
+        break;
+      }
+      case 6: {
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = Math.max(2, s * 0.018);
+        ctx.beginPath();
+        for (let i = 0; i <= 42; i++) {
+          const x = (i / 42 - 0.5) * s * 2.2;
+          const envelope = Math.sin(Math.PI * i / 42);
+          const y = Math.sin(i * 0.75 + p * 8) * s * 0.32 * envelope * (1 - raw * 0.35);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+        break;
+      }
+      case 7: {
+        ctx.fillStyle = shape.color;
+        ctx.fillRect(-s * p, -s * 0.075, s * 2 * p, s * 0.15);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = shape.secondary;
+        ctx.fillRect(-s * p, -s * 0.045, s * 2 * p, s * 0.09);
+        ctx.strokeStyle = this.palette.fg;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-s * 0.62, -s * 0.62, s * 1.24, s * 1.24);
+        break;
+      }
+      case 8: {
+        for (let i = 0; i < 18; i++) {
+          const angle = Math.PI * 2 * i / 18 + p * 0.9;
+          const radius = s * (0.1 + p * (0.28 + (i % 4) * 0.08));
+          ctx.fillStyle = i % 3 ? shape.color : shape.secondary;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, Math.max(3, s * (0.045 - raw * 0.018)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 9: {
+        ctx.font = `800 ${Math.max(90, s * 1.65)}px ${this.font}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = Math.max(2, s * 0.014);
+        ctx.strokeText(shape.letter, 0, s * 0.08);
+        ctx.globalAlpha = fade * 0.18;
+        ctx.fillStyle = shape.secondary;
+        ctx.fillText(shape.letter, s * 0.06 * (1 - p), -s * 0.04 * (1 - p));
+        break;
+      }
+      case 10: {
+        const span = shape.size * 2.2;
+        ctx.fillStyle = shape.color;
+        ctx.globalAlpha = fade * 0.13;
+        ctx.fillRect(-span, -span * 0.08, span * 2 * p, span * 0.16);
+        break;
+      }
+    }
+  }
+
+  /* ---------------- world 2: flux ---------------- */
+
+  drawFlux(shape, raw, fade, now) {
+    const ctx = this.ctx;
+    const p = easeOut(raw);
+    const s = shape.size;
+    fade *= 0.62; // headroom: additive blending clips to white very quickly
+    const breathe = 1 + Math.sin(now * 0.004 + shape.index) * 0.04;
+
+    switch (shape.kind) {
+      case 0: {
+        for (let i = 0; i < 4; i++) {
+          const radius = s * (0.12 + p * (0.44 + i * 0.2)) * breathe;
+          const alpha = fade * (0.55 - i * 0.1);
+          this.strokeGlow(() => ctx.arc(0, 0, radius, 0, Math.PI * 2), i % 2 ? shape.secondary : shape.color, Math.max(1.4, s * 0.016), alpha);
+        }
+        this.glowDot(0, 0, s * 0.3 * (1 - raw * 0.4), shape.color, fade * 0.55);
+        break;
+      }
+      case 1: {
+        const w = s * 2.8 * easeInOut(Math.min(1, raw * 1.5));
+        this.beam(w, s * 0.5, shape.color, fade * 0.3);
+        this.beam(w * 0.8, s * 0.12, shape.secondary, fade * 0.55);
+        this.glowDot(0, 0, s * 0.42, shape.color, fade * 0.3);
+        break;
+      }
+      case 2: {
+        const rays = 16;
+        const inner = s * (0.06 + p * 0.16);
+        const burst = odd => () => {
+          for (let i = 0; i < rays; i++) {
+            if ((i % 4 === 0) !== odd) continue;
+            const a = Math.PI * 2 * i / rays + p * 0.3;
+            const outer = s * (0.18 + p * (0.34 + (i % 3) * 0.16));
+            ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+            ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+          }
+        };
+        const width = Math.max(1.2, s * 0.016 * (1 - raw * 0.4));
+        this.strokeGlow(burst(false), shape.color, width, fade * 0.6);
+        this.strokeGlow(burst(true), shape.secondary, width, fade * 0.6);
+        this.glowDot(0, 0, s * 0.34 * (1 - raw * 0.5), shape.secondary, fade * 0.5);
+        break;
+      }
+      case 3: {
+        for (let i = -3; i <= 3; i++) {
+          const slide = (1 - p) * (i % 2 ? s * 0.8 : -s * 0.8);
+          const x = i * s * 0.19 + slide;
+          const h = s * (0.95 - Math.abs(i) * 0.1);
+          const gradient = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+          const color = i % 2 ? shape.secondary : shape.color;
+          gradient.addColorStop(0, rgba(color, 0));
+          gradient.addColorStop(0.5, rgba(color, fade * (0.4 - Math.abs(i) * 0.04)));
+          gradient.addColorStop(1, rgba(color, 0));
+          ctx.fillStyle = gradient;
+          const w = s * 0.16;
+          ctx.fillRect(x - w / 2, -h / 2, w, h);
+        }
+        break;
+      }
+      case 4: {
+        const radius = s * (0.26 + p * 0.38) * breathe;
+        const start = -Math.PI * 0.3 + p * 1.2;
+        const end = start + Math.PI * 1.55;
+        this.strokeGlow(() => ctx.arc(0, 0, radius, start, end), shape.color, Math.max(2, s * 0.045), fade * 0.6);
+        const headX = Math.cos(end) * radius;
+        const headY = Math.sin(end) * radius;
+        this.glowDot(headX, headY, s * 0.22, shape.secondary, fade * 0.7);
+        this.glowDot(0, 0, s * 0.16, shape.color, fade * 0.3);
+        break;
+      }
+      case 5: {
+        const scale = (0.45 + p * 0.7) * breathe;
+        const radius = s * 0.55 * scale;
+        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.25);
+        gradient.addColorStop(0, rgba(shape.color, fade * 0.55));
+        gradient.addColorStop(0.6, rgba(shape.color, fade * 0.22));
+        gradient.addColorStop(1, rgba(shape.color, 0));
+        this.blobPath(radius, shape.wobble, now * 0.002 + shape.index, 0.13);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        this.blobPath(radius * 0.62, shape.wobble + 1, -now * 0.0026, 0.16);
+        ctx.fillStyle = rgba(shape.secondary, fade * 0.3);
+        ctx.fill();
+        break;
+      }
+      case 6: {
+        const width = s * 2.4;
+        const wave = (offset, amp) => () => {
+          for (let i = 0; i <= 48; i++) {
+            const x = (i / 48 - 0.5) * width;
+            const envelope = Math.sin(Math.PI * i / 48);
+            const y = Math.sin(i * 0.42 + p * 7 + offset) * amp * envelope * (1 - raw * 0.3);
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          }
+        };
+        this.strokeGlow(wave(0, s * 0.34), shape.color, Math.max(1.6, s * 0.03), fade * 0.6);
+        this.strokeGlow(wave(1.6, s * 0.22), shape.secondary, Math.max(1, s * 0.018), fade * 0.4);
+        break;
+      }
+      case 7: {
+        const w = s * 2.2 * p;
+        this.beam(w, s * 0.34, shape.color, fade * 0.3);
+        ctx.rotate(Math.PI / 2);
+        this.beam(w * 0.85, s * 0.24, shape.secondary, fade * 0.3);
+        ctx.rotate(-Math.PI / 2);
+        this.glowDot(0, 0, s * 0.36, shape.color, fade * 0.34);
+        break;
+      }
+      case 8: {
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.PI * 2 * i / count + p * 1.1;
+          const radius = s * (0.12 + p * (0.3 + (i % 4) * 0.09));
+          const color = i % 3 ? shape.color : shape.secondary;
+          for (let ghost = 0; ghost < 2; ghost++) {
+            const a = angle - ghost * 0.09;
+            this.glowDot(Math.cos(a) * radius, Math.sin(a) * radius,
+              s * (0.09 - raw * 0.03) * (1 - ghost * 0.22), color, fade * (0.5 - ghost * 0.15));
+          }
+        }
+        break;
+      }
+      case 9: {
+        const size = Math.max(90, s * 1.7) * (0.9 + p * 0.18);
+        ctx.font = `800 ${size}px ${this.font}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = rgba(shape.color, 0.9);
+        ctx.shadowBlur = 46;
+        ctx.fillStyle = rgba(shape.color, fade * 0.34);
+        ctx.fillText(shape.letter, 0, s * 0.06);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = rgba(shape.secondary, fade * 0.16);
+        ctx.fillText(shape.letter, s * 0.05 * (1 - p), -s * 0.03 * (1 - p));
+        break;
+      }
+      case 10: {
+        const radius = shape.size * (0.2 + p * 1.1);
+        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+        gradient.addColorStop(0, rgba(shape.color, fade * 0.22));
+        gradient.addColorStop(0.7, rgba(shape.color, fade * 0.07));
+        gradient.addColorStop(1, rgba(shape.color, 0));
+        ctx.fillStyle = gradient;
+        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+        break;
+      }
+    }
+  }
+
+  snapshot() {
+    try { return this.canvas.toDataURL('image/png'); } catch (error) { return null; }
+  }
+}
+
+
+/* ---- loop.js ---- */
+/* Kinetone — two-bar loop recorder with overdub takes. */
+
+class Looper {
+  constructor(beats = 8) {
+    this.beats = beats;
+    this.bpm = 96;
+    this.events = [];
+    this.takes = 0;
+    this.state = 'idle'; // idle | record | play
+    this.quantize = true;
+    this.startTime = 0;
+    this.lastPos = -0.001;
+    this.pos = 0;
+  }
+
+  get loopMs() { return (this.beats * 60000) / this.bpm; }
+  get count() { return this.events.length; }
+  get running() { return this.state !== 'idle'; }
+
+  setBpm(bpm, now) {
+    const fraction = this.running ? this.pos / this.loopMs : 0;
+    this.bpm = bpm;
+    if (this.running) {
+      this.startTime = now - fraction * this.loopMs;
+      this.lastPos = fraction * this.loopMs;
+    }
+  }
+
+  start(now, record) {
+    this.startTime = now;
+    this.lastPos = -0.001;
+    this.pos = 0;
+    this.state = record ? 'record' : 'play';
+    if (record) this.takes += 1;
+  }
+
+  stop() {
+    this.state = 'idle';
+    this.pos = 0;
+    this.lastPos = -0.001;
+  }
+
+  resync(now) {
+    if (!this.running) return;
+    this.startTime = now - this.pos;
+    this.lastPos = this.pos;
+  }
+
+  toggleRecord(now) {
+    if (this.state === 'record') {
+      this.state = this.count ? 'play' : 'idle';
+      if (!this.count) this.stop();
+    } else if (this.state === 'play') {
+      this.state = 'record';
+      this.takes += 1;
+    } else {
+      this.start(now, true);
+    }
+    return this.state;
+  }
+
+  togglePlay(now) {
+    if (this.running) this.stop();
+    else if (this.count) this.start(now, false);
+    return this.state;
+  }
+
+  record(index, nx, ny, now) {
+    if (this.state !== 'record') return;
+    const ms = this.loopMs;
+    let t = (now - this.startTime) % ms;
+    if (this.quantize) {
+      const step = ms / (this.beats * 4);
+      t = Math.round(t / step) * step;
+    }
+    t = ((t % ms) + ms) % ms;
+    this.events.push({ t, index, nx, ny, take: this.takes });
+    this.events.sort((a, b) => a.t - b.t);
+  }
+
+  undo() {
+    if (!this.takes) return false;
+    this.events = this.events.filter(event => event.take !== this.takes);
+    this.takes -= 1;
+    if (!this.count && this.state === 'play') this.stop();
+    return true;
+  }
+
+  clear() {
+    this.events = [];
+    this.takes = 0;
+    this.stop();
+  }
+
+  crossed(prev, pos, t, ms) {
+    if (pos >= prev) return t > prev && t <= pos;
+    return t > prev || t <= pos;
+  }
+
+  tick(now) {
+    if (!this.running) return null;
+    const ms = this.loopMs;
+    const pos = ((now - this.startTime) % ms + ms) % ms;
+    const prev = this.lastPos;
+    const events = [];
+    const beats = [];
+
+    for (const event of this.events) {
+      if (this.crossed(prev, pos, event.t, ms)) events.push(event);
+    }
+    for (let b = 0; b < this.beats; b++) {
+      if (this.crossed(prev, pos, (b * ms) / this.beats, ms)) beats.push(b);
+    }
+
+    this.lastPos = pos;
+    this.pos = pos;
+    return { events, beats, progress: pos / ms };
+  }
+}
+
+
+/* ---- device.js ---- */
+/* Kinetone — device layer.
+   Everything that makes the same page behave like an application on a phone,
+   a laptop, a tablet, a TV or a console: install, offline, storage, and the
+   input methods each platform actually has. */
+
+const STORAGE_SETTINGS = 'kinetone.settings.v1';
+const STORAGE_LIBRARY = 'kinetone.library.v1';
+
+/* standard-gamepad button -> voice index (or an action name) */
+const GAMEPAD_MAP = {
+  0: 1, 1: 3, 2: 5, 3: 7,
+  4: 0, 5: 13, 6: 2, 7: 18,
+  8: 'palettePrev', 9: 'paletteNext',
+  10: 'mode', 11: 'demo',
+  12: 11, 13: 15, 14: 20, 15: 24
+};
+
+class DeviceLayer {
+  constructor(hooks) {
+    this.hooks = hooks;
+    this.caps = this.detect();
+    this.installEvent = null;
+    this.padState = new Map();
+    this.padCount = 0;
+    this.axes = [0, 0];
+    this.midi = null;
+    this.midiCount = 0;
+    this.hapticsOn = false;
+    this.wakeLock = null;
+    this.wakeWanted = false;
+    this.swState = 'unsupported';
+    this.storageOK = this.probeStorage();
+    this.library = this.readLibrary();
+  }
+
+  detect() {
+    const mm = query => window.matchMedia && window.matchMedia(query).matches;
+    const ua = navigator.userAgent || '';
+    const ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return {
+      touch: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
+      coarse: mm('(pointer: coarse)'),
+      hover: mm('(hover: hover)'),
+      gamepad: typeof navigator.getGamepads === 'function',
+      midi: typeof navigator.requestMIDIAccess === 'function',
+      vibrate: typeof navigator.vibrate === 'function',
+      wakeLock: 'wakeLock' in navigator,
+      share: typeof navigator.share === 'function',
+      clipboard: !!(navigator.clipboard && navigator.clipboard.writeText),
+      fullscreen: !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen),
+      serviceWorker: 'serviceWorker' in navigator,
+      standalone: mm('(display-mode: standalone)') || mm('(display-mode: window-controls-overlay)') || navigator.standalone === true,
+      ios,
+      cores: navigator.hardwareConcurrency || 0,
+      memory: navigator.deviceMemory || 0,
+      dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+      reducedMotion: mm('(prefers-reduced-motion: reduce)'),
+      reducedTransparency: mm('(prefers-reduced-transparency: reduce)'),
+      moreContrast: mm('(prefers-contrast: more)')
+    };
+  }
+
+  probeStorage() {
+    try {
+      const key = '__kinetone_probe__';
+      localStorage.setItem(key, '1');
+      localStorage.removeItem(key);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /* ---------------- settings ---------------- */
+
+  loadSettings() {
+    if (!this.storageOK) return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_SETTINGS);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) { return null; }
+  }
+
+  saveSettings(settings) {
+    if (!this.storageOK) return;
+    clearTimeout(this._settingsTimer);
+    this._settingsTimer = setTimeout(() => {
+      try { localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings)); } catch (error) { /* quota */ }
+    }, 250);
+  }
+
+  /* ---------------- loop library ---------------- */
+
+  readLibrary() {
+    if (!this.storageOK) return [];
+    try {
+      const raw = localStorage.getItem(STORAGE_LIBRARY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) { return []; }
+  }
+
+  writeLibrary() {
+    if (!this.storageOK) return false;
+    try {
+      localStorage.setItem(STORAGE_LIBRARY, JSON.stringify(this.library));
+      return true;
+    } catch (error) { return false; }
+  }
+
+  saveLoop(entry) {
+    const record = Object.assign({ id: 'loop-' + Date.now().toString(36), created: Date.now() }, entry);
+    this.library.unshift(record);
+    if (this.library.length > 40) this.library.length = 40;
+    this.writeLibrary();
+    return record;
+  }
+
+  removeLoop(id) {
+    this.library = this.library.filter(item => item.id !== id);
+    this.writeLibrary();
+  }
+
+  getLoop(id) { return this.library.find(item => item.id === id) || null; }
+
+  /* ---------------- install + offline ---------------- */
+
+  initInstall(onChange) {
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      this.installEvent = event;
+      onChange();
+    });
+    window.addEventListener('appinstalled', () => {
+      this.installEvent = null;
+      this.caps.standalone = true;
+      onChange();
+      this.hooks.toast('Kinetone installed');
+    });
+    if (window.matchMedia) {
+      const query = window.matchMedia('(display-mode: standalone)');
+      const handler = () => { this.caps.standalone = query.matches; onChange(); };
+      if (query.addEventListener) query.addEventListener('change', handler);
+    }
+  }
+
+  get canInstall() { return !!this.installEvent; }
+
+  async promptInstall() {
+    if (!this.installEvent) return 'unavailable';
+    try {
+      this.installEvent.prompt();
+      const choice = await this.installEvent.userChoice;
+      this.installEvent = null;
+      return choice ? choice.outcome : 'dismissed';
+    } catch (error) { return 'unavailable'; }
+  }
+
+  async initServiceWorker(onUpdate) {
+    if (!this.caps.serviceWorker || location.protocol === 'file:') { this.swState = 'unsupported'; return; }
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      this.swState = registration.active ? 'ready' : 'installing';
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) onUpdate();
+        });
+      });
+      await navigator.serviceWorker.ready;
+      this.swState = 'ready';
+    } catch (error) {
+      // sandboxed iframe, private mode, or plain http — the app still runs
+      this.swState = 'blocked';
+    }
+  }
+
+  get offlineReady() { return this.swState === 'ready'; }
+
+  /* ---------------- gamepad ---------------- */
+
+  pollGamepads() {
+    if (!this.caps.gamepad) return;
+    let pads;
+    try { pads = navigator.getGamepads(); } catch (error) { return; }
+    let count = 0;
+    for (const pad of pads) {
+      if (!pad) continue;
+      count += 1;
+      const previous = this.padState.get(pad.index) || [];
+      pad.buttons.forEach((button, index) => {
+        const pressed = button.pressed || button.value > 0.5;
+        if (pressed && !previous[index]) this.gamepadHit(index);
+        previous[index] = pressed;
+      });
+      this.padState.set(pad.index, previous);
+      if (pad.axes && pad.axes.length >= 2) this.axes = [pad.axes[0] || 0, pad.axes[1] || 0];
+    }
+    if (count !== this.padCount) {
+      this.padCount = count;
+      this.padState.clear();
+      this.hooks.devicesChanged();
+      this.hooks.toast(count ? 'Controller connected — buttons play voices' : 'Controller disconnected');
+    }
+  }
+
+  gamepadHit(button) {
+    const mapping = GAMEPAD_MAP[button];
+    if (mapping === undefined) return;
+    this.haptic(10);
+    if (typeof mapping === 'string') { this.hooks.action(mapping); return; }
+    const x = 0.5 + Math.max(-1, Math.min(1, this.axes[0])) * 0.32;
+    const y = 0.45 + Math.max(-1, Math.min(1, this.axes[1])) * 0.26;
+    this.hooks.note(mapping, 0.9, x, y);
+  }
+
+  /* ---------------- MIDI ---------------- */
+
+  async enableMidi() {
+    if (!this.caps.midi) return { ok: false, reason: 'unsupported' };
+    try {
+      this.midi = await navigator.requestMIDIAccess({ sysex: false });
+      this.bindMidi();
+      this.midi.onstatechange = () => this.bindMidi();
+      return { ok: true, count: this.midiCount };
+    } catch (error) {
+      return { ok: false, reason: 'denied' };
+    }
+  }
+
+  bindMidi() {
+    if (!this.midi) return;
+    let count = 0;
+    this.midi.inputs.forEach(input => {
+      count += 1;
+      input.onmidimessage = event => this.onMidi(event);
+    });
+    if (count !== this.midiCount) {
+      this.midiCount = count;
+      this.hooks.devicesChanged();
+    }
+  }
+
+  onMidi(event) {
+    const data = event.data;
+    if (!data || data.length < 2) return;
+    const command = data[0] & 0xf0;
+    if (command === 0x90 && data[2] > 0) {
+      const index = (((data[1] - 36) % 26) + 26) % 26;
+      const x = 0.18 + (index / 25) * 0.64;
+      this.hooks.note(index, Math.max(0.25, data[2] / 127), x, 0.3 + ((data[1] % 5) / 5) * 0.35);
+    } else if (command === 0xb0) {
+      if (data[1] === 1) this.hooks.space(data[2] / 127);
+      if (data[1] === 7) this.hooks.volume(data[2] / 127);
+    } else if (command === 0xc0) {
+      this.hooks.palette(data[1] % 6);
+    }
+  }
+
+  /* ---------------- platform niceties ---------------- */
+
+  haptic(ms) {
+    if (!this.hapticsOn || !this.caps.vibrate) return;
+    try { navigator.vibrate(ms); } catch (error) { /* ignore */ }
+  }
+
+  async setWake(on) {
+    this.wakeWanted = on;
+    if (!this.caps.wakeLock) return false;
+    try {
+      if (on) {
+        if (this.wakeLock) return true;
+        this.wakeLock = await navigator.wakeLock.request('screen');
+        this.wakeLock.addEventListener('release', () => { this.wakeLock = null; });
+        return true;
+      }
+      if (this.wakeLock) { await this.wakeLock.release(); this.wakeLock = null; }
+      return true;
+    } catch (error) {
+      this.wakeLock = null;
+      return false;
+    }
+  }
+
+  async reassertWake() {
+    if (this.wakeWanted && !this.wakeLock && !document.hidden) await this.setWake(true);
+  }
+
+  async share(payload) {
+    if (this.caps.share) {
+      try {
+        await navigator.share(payload);
+        return 'shared';
+      } catch (error) {
+        if (error && error.name === 'AbortError') return 'cancelled';
+      }
+    }
+    if (this.caps.clipboard) {
+      try {
+        await navigator.clipboard.writeText(payload.url);
+        return 'copied';
+      } catch (error) { /* fall through */ }
+    }
+    return 'manual';
+  }
+
+  async toggleFullscreen() {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (error) { /* ignore */ }
+      return 'exited';
+    }
+    try {
+      if (el.requestFullscreen) { await el.requestFullscreen(); return 'entered'; }
+      if (el.webkitRequestFullscreen) { el.webkitRequestFullscreen(); return 'entered'; }
+    } catch (error) { return 'blocked'; }
+    return 'unsupported';
+  }
+
+  describe() {
+    const caps = this.caps;
+    const input = caps.coarse ? 'touch' : caps.hover ? 'mouse / keyboard' : 'keyboard';
+    const screen = `${window.screen.width}×${window.screen.height} @${caps.dpr}x`;
+    const cores = caps.cores ? `${caps.cores} cores` : 'cores n/a';
+    return `${input} · ${screen} · ${cores}`;
+  }
+}
+
+
+/* ---- app.js ---- */
+/* Kinetone — application wiring: worlds, palettes, transport, shortcuts. */
+
+(() => {
+  'use strict';
+
+  const PALETTES = [
+    { name: 'Volt', bg: '#090a0d', fg: '#f3f0e8', accent: '#ff594d', secondary: '#54e3bd', third: '#786cff', deep: '#07080b', fluxFg: '#f3f0e8' },
+    { name: 'Cobalt', bg: '#1026c8', fg: '#fff9e8', accent: '#ffcf31', secondary: '#ff6f91', third: '#7cf1d6', deep: '#070f45', fluxFg: '#fff9e8' },
+    { name: 'Paper', bg: '#eee9dc', fg: '#171717', accent: '#ff4e24', secondary: '#2259e5', third: '#10a57b', deep: '#14120c', fluxFg: '#fff4e2' },
+    { name: 'Nightlife', bg: '#200c3b', fg: '#fff2fb', accent: '#fe3db7', secondary: '#72f1b8', third: '#ffa62b', deep: '#150726', fluxFg: '#fff2fb' },
+    { name: 'Ember', bg: '#170c07', fg: '#ffe9d6', accent: '#ff7a18', secondary: '#ffd23f', third: '#ff3d6e', deep: '#110704', fluxFg: '#ffe9d6' },
+    { name: 'Terminal', bg: '#04140f', fg: '#d8ffe9', accent: '#00ff9d', secondary: '#6ee7ff', third: '#c6ff4f', deep: '#030f0b', fluxFg: '#d8ffe9' }
+  ];
+
+  const QWERTY = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  const VOICE_NAMES = VOICES.map(v => v[0]);
+  const root = document.documentElement;
+  const body = document.body;
+  const $ = id => document.getElementById(id);
+
+  const canvas = $('stage');
+  const renderer = new Renderer(canvas);
+  const sound = new SoundEngine();
+  const looper = new Looper(8);
+  const device = new DeviceLayer({
+    note: (index, velocity, nx, ny) => trigger(String.fromCharCode(65 + index), nx * renderer.width, ny * renderer.height, { velocity }),
+    action: name => handleAction(name),
+    palette: index => setPalette(index),
+    space: value => { state.space = Math.round(value * 100); $('spaceSlider').value = String(state.space); $('spaceValue').textContent = String(state.space); sound.setSpace(value); persist(); },
+    volume: value => { state.volume = Math.round(value * 100); $('volumeSlider').value = String(state.volume); $('volumeValue').textContent = String(state.volume); sound.setVolume(value); persist(); },
+    toast,
+    devicesChanged: () => { renderCapabilities(); renderDeviceBadge(); }
+  });
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+  const state = {
+    mode: 'grid',
+    palette: 0,
+    scale: 'pent',
+    bpm: 96,
+    trails: false,
+    volume: 72,
+    space: 30,
+    zen: false,
+    demo: false,
+    metronome: false,
+    quality: 'auto',
+    haptics: false,
+    wake: false
+  };
+
+  let hasPlayed = false;
+  let bootDemo = false;
+  let frameId = 0;
+  let toastTimer = 0;
+  let demoNext = 0;
+  let demoStep = -1;
+  let exporting = false;
+  const viz = { active: false, context: null, analyser: null, source: null, data: null, url: null, lastHit: 0, average: 0, hits: 0, previous: null, fluxAvg: 0 };
+  const keyTimers = new Map();
+  const pointers = new Map();
+  let beatDots = [];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- helpers ---------------- */
+
+  function effectivePalette(index, mode) {
+    const p = PALETTES[index];
+    if (mode === 'grid') {
+      return Object.assign({}, p, {
+        line: rgba(p.fg, 0.2), soft: rgba(p.fg, 0.58), panel: rgba(p.bg, 0.78)
+      });
+    }
+    const fg = p.fluxFg || p.fg;
+    return Object.assign({}, p, {
+      bg: p.deep, fg,
+      line: rgba(fg, 0.18), soft: rgba(fg, 0.6), panel: rgba(p.deep, 0.72)
+    });
+  }
+
+  function toast(message) {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+  }
+
+  function download(url, filename) {
+    try {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function serialise() {
+    const params = new URLSearchParams({
+      m: state.mode, p: String(state.palette), s: state.scale, b: String(state.bpm),
+      t: state.trails ? '1' : '0', v: String(state.volume), x: String(state.space)
+    });
+    return params.toString();
+  }
+
+  function syncHash() {
+    try { history.replaceState(null, '', '#' + serialise()); } catch (error) { /* sandboxed preview */ }
+    persist();
+  }
+
+  function readHash() {
+    if (!location.hash || location.hash.length < 2) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const mode = params.get('m');
+    if (mode === 'grid' || mode === 'flux') state.mode = mode;
+    const palette = parseInt(params.get('p'), 10);
+    if (Number.isFinite(palette) && palette >= 0 && palette < PALETTES.length) state.palette = palette;
+    const scale = params.get('s');
+    if (scale && SCALES.some(s => s.id === scale)) state.scale = scale;
+    const bpm = parseInt(params.get('b'), 10);
+    if (Number.isFinite(bpm)) state.bpm = Math.max(50, Math.min(180, bpm));
+    state.trails = params.get('t') === '1';
+    const volume = parseInt(params.get('v'), 10);
+    if (Number.isFinite(volume)) state.volume = Math.max(0, Math.min(100, volume));
+    const space = parseInt(params.get('x'), 10);
+    if (Number.isFinite(space)) state.space = Math.max(0, Math.min(100, space));
+    bootDemo = params.get('demo') === '1';
+  }
+
+  function loadStored() {
+    const saved = device.loadSettings();
+    if (!saved) return;
+    if (saved.mode === 'grid' || saved.mode === 'flux') state.mode = saved.mode;
+    if (Number.isInteger(saved.palette) && saved.palette >= 0 && saved.palette < PALETTES.length) state.palette = saved.palette;
+    if (SCALES.some(scale => scale.id === saved.scale)) state.scale = saved.scale;
+    if (Number.isFinite(saved.bpm)) state.bpm = clamp(saved.bpm, 50, 180);
+    if (typeof saved.trails === 'boolean') state.trails = saved.trails;
+    if (Number.isFinite(saved.volume)) state.volume = clamp(saved.volume, 0, 100);
+    if (Number.isFinite(saved.space)) state.space = clamp(saved.space, 0, 100);
+    if (['auto', 'high', 'lean'].includes(saved.quality)) state.quality = saved.quality;
+    state.haptics = !!saved.haptics;
+  }
+
+  function persist() {
+    device.saveSettings({
+      mode: state.mode, palette: state.palette, scale: state.scale, bpm: state.bpm,
+      trails: state.trails, volume: state.volume, space: state.space,
+      quality: state.quality, haptics: state.haptics
+    });
+  }
+
+  /* ---------------- world / palette ---------------- */
+
+  function applyWorld(announce) {
+    const palette = effectivePalette(state.palette, state.mode);
+    ['bg', 'fg', 'accent', 'secondary', 'third', 'line', 'soft', 'panel'].forEach(key => {
+      root.style.setProperty('--' + key, palette[key]);
+    });
+    body.dataset.mode = state.mode;
+    root.dataset.mode = state.mode;
+    renderer.setPalette(palette);
+    renderer.setMode(state.mode);
+    renderer.setTrails(state.trails);
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', palette.bg);
+
+    $('paletteName').textContent = palette.name;
+    $('readoutMeta').textContent = `${state.mode} · ${palette.name}`;
+
+    document.querySelectorAll('#modeSwitch button').forEach(button => {
+      const active = button.dataset.setMode === state.mode;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    document.querySelectorAll('.swatch').forEach((swatch, i) => {
+      swatch.classList.toggle('is-active', i === state.palette);
+      swatch.setAttribute('aria-pressed', String(i === state.palette));
+    });
+    document.querySelectorAll('.keycap').forEach((key, i) => {
+      const colors = [palette.accent, palette.secondary, palette.third];
+      key.style.setProperty('--key-color', colors[i % colors.length]);
+    });
+    $('trailsButton').classList.toggle('is-on', state.trails);
+    $('trailsButton').setAttribute('aria-pressed', String(state.trails));
+
+    if (announce) {
+      renderer.wipe(palette.accent);
+      renderer.pulse(0.8);
+    }
+    syncHash();
+  }
+
+  function setPalette(index, announce = true) {
+    state.palette = ((index % PALETTES.length) + PALETTES.length) % PALETTES.length;
+    applyWorld(announce);
+    if (announce) {
+      updateReadout('PALETTE', `${String(state.palette + 1).padStart(2, '0')} / ${PALETTES[state.palette].name}`);
+    }
+  }
+
+  function setMode(mode, announce = true) {
+    state.mode = mode === 'flux' ? 'flux' : 'grid';
+    if (state.mode === 'flux' && !state.trails) state.trails = true;
+    if (state.mode === 'grid') state.trails = false;
+    applyWorld(announce);
+    if (announce) {
+      updateReadout('WORLD', state.mode === 'flux' ? 'Flux / fluid glow' : 'Grid / hard geometry');
+      toast(state.mode === 'flux' ? 'Flux — fluid, glowing, organic' : 'Grid — sharp editorial geometry');
+    }
+  }
+
+  /* ---------------- playing ---------------- */
+
+  function updateReadout(top, bottom) {
+    const readout = $('noteReadout');
+    readout.querySelector('.note-number').textContent = top;
+    readout.querySelector('strong').textContent = bottom;
+    readout.classList.remove('is-hit');
+    void readout.offsetWidth;
+    readout.classList.add('is-hit');
+  }
+
+  function trigger(letter, x, y, options = {}) {
+    const upper = String(letter).toUpperCase();
+    if (!/^[A-Z]$/.test(upper)) return;
+    const index = upper.charCodeAt(0) - 65;
+    const w = renderer.width;
+    const h = renderer.height;
+    const px = Number.isFinite(x) ? x : w * (0.22 + Math.random() * 0.56);
+    const py = Number.isFinite(y) ? y : h * (0.2 + Math.random() * 0.48);
+
+    if (!hasPlayed) {
+      hasPlayed = true;
+      $('intro').classList.add('is-gone');
+    }
+
+    if (!viz.active) {
+      sound.play(index, (px / Math.max(1, w)) * 2 - 1, options.velocity || 1);
+      checkAudio();
+    }
+    renderer.spawn(index, upper, px, py);
+
+    if (!options.fromLoop && looper.state === 'record') {
+      looper.record(index, px / Math.max(1, w), py / Math.max(1, h), performance.now());
+      updateLoopUI();
+    }
+
+    if (!options.silentUI) {
+      updateReadout(`KEY ${String(index + 1).padStart(2, '0')}`, `${upper} / ${VOICE_NAMES[index]}`);
+      const flash = $('flashLabel');
+      flash.textContent = upper;
+      flash.classList.remove('hit');
+      void flash.offsetWidth;
+      flash.classList.add('hit');
+    }
+
+    const key = document.querySelector(`.keycap[data-key="${upper}"]`);
+    if (key) {
+      key.classList.add('is-active');
+      clearTimeout(keyTimers.get(upper));
+      keyTimers.set(upper, setTimeout(() => key.classList.remove('is-active'), 170));
+    }
+  }
+
+  function clearStage() {
+    renderer.clear();
+    updateReadout('SYSTEM', 'Stage cleared');
+  }
+
+  /* ---------------- loop ---------------- */
+
+  function updateLoopUI() {
+    const recording = looper.state === 'record';
+    const running = looper.running;
+    $('loopStatus').textContent = recording
+      ? `Rec · ${looper.count}`
+      : looper.count ? `${looper.count} hits · ${looper.takes} ${looper.takes === 1 ? 'take' : 'takes'}` : 'Empty';
+    $('recButton').classList.toggle('is-on', recording);
+    $('recButton').setAttribute('aria-pressed', String(recording));
+    $('playButton').classList.toggle('is-on', running);
+    $('playButton').setAttribute('aria-pressed', String(running));
+    $('undoButton').disabled = !looper.takes;
+    $('clearLoopButton').disabled = !looper.count;
+    if (!running) {
+      $('playheadFill').style.width = '0%';
+      beatDots.forEach(dot => dot.classList.remove('is-hit'));
+    }
+  }
+
+  function toggleRecord() {
+    if (viz.active) { toast('Exit audio visualizer to record instrument sounds'); return; }
+    const now = performance.now();
+    const before = looper.state;
+    looper.toggleRecord(now);
+    updateLoopUI();
+    if (looper.state === 'record') toast(before === 'play' ? 'Overdubbing a new take' : 'Recording — two bars, then it loops');
+    else toast(looper.count ? 'Loop playing' : 'Nothing recorded yet');
+  }
+
+  function togglePlay() {
+    if (viz.active) { toast('Exit audio visualizer to play your loop'); return; }
+    if (!looper.count && !looper.running) { toast('Record something first — hit Rec'); return; }
+    looper.togglePlay(performance.now());
+    updateLoopUI();
+    toast(looper.running ? 'Loop playing' : 'Loop stopped');
+  }
+
+  function setBpm(delta) {
+    state.bpm = Math.max(50, Math.min(180, state.bpm + delta));
+    looper.setBpm(state.bpm, performance.now());
+    sound.setBpm(state.bpm);
+    $('bpmValue').textContent = String(state.bpm);
+    syncHash();
+  }
+
+  function finishExport(blob, ext, label) {
+    exporting = false;
+    $('exportButton').classList.remove('is-busy');
+    $('exportLabel').textContent = 'Export loop as audio';
+    if (!blob || !blob.size) { toast('Export failed — try again'); return; }
+    const url = URL.createObjectURL(blob);
+    const ok = download(url, `kinetone-loop-${state.bpm}bpm.${ext}`);
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast(ok ? `Loop exported as ${label}` : 'Download blocked — open the page in a browser tab');
+  }
+
+  async function exportLoop() {
+    if (viz.active) { toast('Exit audio visualizer to export a loop'); return; }
+    if (exporting) return;
+    if (!looper.count) { toast('Record a loop first'); return; }
+    sound.ensure();
+    exporting = true;
+    const button = $('exportButton');
+    button.classList.add('is-busy');
+
+    const events = looper.events.map(event => ({ t: event.t, index: event.index, nx: event.nx, ny: event.ny }));
+    const loopMs = looper.loopMs;
+
+    // Preferred path: capture the live bus (small, compressed file).
+    const mime = sound.canExport ? sound.startExport() : null;
+    if (mime) {
+      $('exportLabel').textContent = 'Bouncing one loop…';
+      if (looper.state === 'record') looper.state = 'play';
+      looper.start(performance.now(), false);
+      updateLoopUI();
+      setTimeout(async () => {
+        const result = await sound.stopExport();
+        finishExport(result && result.blob, (result && result.ext) || 'webm', 'audio');
+      }, loopMs + 160);
+      return;
+    }
+
+    // Fallback: render the loop offline and encode a WAV. No MediaRecorder needed,
+    // so this also works in Safari / WebKit and inside restricted webviews.
+    $('exportLabel').textContent = 'Rendering loop…';
+    try {
+      const blob = await renderLoopToWav({
+        events, loopMs, bpm: state.bpm, scaleId: state.scale,
+        volume: state.volume / 100, space: state.space / 100
+      });
+      finishExport(blob, 'wav', 'WAV');
+    } catch (error) {
+      finishExport(null, 'wav', 'WAV');
+    }
+  }
+
+  function checkAudio() {
+    const blocked = !viz.active && sound.enabled && sound.context && sound.state !== 'running';
+    $('audioUnlock').hidden = !blocked;
+  }
+
+  /* ---------------- demo ---------------- */
+
+  const DEMO_MELODIC = [1, 3, 5, 6, 7, 11, 15, 16, 20, 22, 24];
+
+  function demoTick(now) {
+    if (!state.demo || now < demoNext) return;
+    demoStep = (demoStep + 1) % 16;
+    demoNext = now + (60000 / state.bpm) / 2;
+    const w = renderer.width;
+    const h = renderer.height;
+    const place = seed => ({
+      x: w * (0.5 + 0.3 * Math.sin(now * 0.0004 + seed)),
+      y: h * (0.42 + 0.24 * Math.cos(now * 0.00062 + seed * 0.7))
+    });
+    const hit = (index, seed, velocity) => {
+      const point = place(seed);
+      trigger(String.fromCharCode(65 + index), point.x, point.y, { velocity });
+    };
+    if (demoStep % 4 === 0) hit(0, 0.4, 0.95);
+    if (demoStep % 8 === 4) hit(13, 2.1, 0.8);
+    if (demoStep % 2 === 1 && Math.random() < 0.7) hit(Math.random() < 0.5 ? 2 : 18, 3.4, 0.55);
+    if (Math.random() < 0.55) {
+      hit(DEMO_MELODIC[Math.floor(Math.random() * DEMO_MELODIC.length)], 1 + demoStep * 0.3, 0.8);
+    }
+    if (demoStep === 0) renderer.pulse(0.6);
+  }
+
+  function toggleDemo() {
+    if (viz.active && !state.demo) { toast('Exit audio visualizer to use demo'); return; }
+    state.demo = !state.demo;
+    demoNext = 0;
+    demoStep = -1;
+    $('demoButton').classList.toggle('is-on', state.demo);
+    $('demoButton').setAttribute('aria-pressed', String(state.demo));
+    $('demoChip').classList.toggle('is-on', state.demo);
+    $('demoChip').setAttribute('aria-pressed', String(state.demo));
+    toast(state.demo ? 'Demo playing — press Shift+D to stop' : 'Demo stopped');
+  }
+
+  /* ---------------- chrome ---------------- */
+
+  function toggleZen() {
+    state.zen = !state.zen;
+    body.classList.toggle('zen', state.zen);
+    $('zenButton').classList.toggle('is-on', state.zen);
+    $('zenButton').setAttribute('aria-pressed', String(state.zen));
+    $('zenChip').classList.toggle('is-on', state.zen);
+    $('zenChip').setAttribute('aria-pressed', String(state.zen));
+  }
+
+  async function toggleFullscreen() {
+    const result = await device.toggleFullscreen();
+    if (result === 'unsupported') {
+      // iPhone Safari has no element fullscreen — zen mode is the honest fallback
+      if (!state.zen) toggleZen();
+      toast(device.caps.ios ? 'iPhone: add to Home Screen for a fullscreen app' : 'Fullscreen unavailable — zen mode instead');
+    } else if (result === 'blocked') {
+      toast('Fullscreen was blocked by the browser');
+    }
+    $('fullscreenButton').classList.toggle('is-on', !!document.fullscreenElement);
+    $('fullscreenButton2').classList.toggle('is-on', !!document.fullscreenElement);
+  }
+
+  function savePng() {
+    const data = renderer.snapshot();
+    if (!data) { toast('Could not capture the canvas'); return; }
+    const ok = download(data, `kinetone-${state.mode}-${PALETTES[state.palette].name.toLowerCase()}.png`);
+    toast(ok ? 'Frame saved as PNG' : 'Download blocked — open the page in a browser tab');
+  }
+
+  async function shareLink() {
+    syncHash();
+    let url;
+    try { url = location.href; } catch (error) { url = '#' + serialise(); }
+    if (!/^https?:/.test(url)) url = '#' + serialise();
+    const result = await device.share({
+      title: 'Kinetone',
+      text: `My Kinetone setup — ${state.mode} world, ${PALETTES[state.palette].name} palette`,
+      url
+    });
+    if (result === 'shared') toast('Shared');
+    else if (result === 'copied') toast('Link copied — it remembers your world');
+    else if (result === 'manual') toast('Your setup lives in the address bar — copy that URL');
+  }
+
+  function modalOpen() { return !$('helpModal').hidden || !$('appModal').hidden; }
+
+  function openModal() {
+    $('appModal').hidden = true;
+    $('helpModal').hidden = false;
+    $('closeModal').focus();
+  }
+
+  function closeModal() {
+    $('helpModal').hidden = true;
+    $('helpButton').focus();
+  }
+
+  function openApp() {
+    $('helpModal').hidden = true;
+    renderCapabilities();
+    renderInstall();
+    renderOffline();
+    renderLibrary();
+    $('deviceInfo').textContent = device.describe();
+    $('appModal').hidden = false;
+    $('closeApp').focus();
+  }
+
+  function closeApp() {
+    $('appModal').hidden = true;
+    $('appButton').focus();
+  }
+
+  function trapFocus(event) {
+    if (event.key !== 'Tab' || !modalOpen()) return;
+    const modal = !$('helpModal').hidden ? $('helpModal') : $('appModal');
+    const items = Array.from(modal.querySelectorAll('button, input, select, [href], [tabindex]:not([tabindex="-1"])'))
+      .filter(el => !el.disabled && el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+
+  /* ---------------- app + device panel ---------------- */
+
+  function renderCapabilities() {
+    const caps = device.caps;
+    const rows = [
+      ['Keyboard', true, 'A–Z'],
+      ['Touch', caps.touch, caps.touch ? `${navigator.maxTouchPoints || 1} points` : 'not detected'],
+      ['Gamepad', caps.gamepad, device.padCount ? `${device.padCount} connected` : (caps.gamepad ? 'press a button' : 'unavailable')],
+      ['MIDI', caps.midi, device.midiCount ? `${device.midiCount} input${device.midiCount > 1 ? 's' : ''}` : (caps.midi ? 'not enabled' : 'unavailable')],
+      ['Haptics', caps.vibrate, caps.vibrate ? (state.haptics ? 'on' : 'off') : 'unavailable'],
+      ['Screen wake lock', caps.wakeLock, caps.wakeLock ? (state.wake ? 'on' : 'off') : 'unavailable'],
+      ['Native share', caps.share, caps.share ? 'available' : 'copy link'],
+      ['Fullscreen', caps.fullscreen, caps.fullscreen ? 'available' : 'zen fallback'],
+      ['Local storage', device.storageOK, device.storageOK ? 'saving' : 'session only'],
+      ['Running as', caps.standalone, caps.standalone ? 'installed app' : 'browser tab']
+    ];
+    $('capList').innerHTML = rows
+      .map(([label, ok, value]) => `<li><span>${escapeHtml(label)}</span><b class="${ok ? '' : 'no'}">${escapeHtml(value)}</b></li>`)
+      .join('');
+    $('hapticsButton').classList.toggle('is-on', state.haptics);
+    $('hapticsButton').setAttribute('aria-pressed', String(state.haptics));
+    $('hapticsButton').disabled = !caps.vibrate;
+    $('wakeButton').classList.toggle('is-on', state.wake);
+    $('wakeButton').setAttribute('aria-pressed', String(state.wake));
+    $('wakeButton').disabled = !caps.wakeLock;
+    $('midiButton').classList.toggle('is-on', device.midiCount > 0);
+    $('midiButton').disabled = !caps.midi;
+    $('qualitySelect').value = state.quality;
+  }
+
+  function renderDeviceBadge() {
+    const badge = $('deviceBadge');
+    const parts = [];
+    if (device.padCount) parts.push('gamepad');
+    if (device.midiCount) parts.push('midi');
+    if (!parts.length) { badge.hidden = true; return; }
+    badge.hidden = false;
+    badge.textContent = parts.join(' + ') + ' live';
+  }
+
+  function renderInstall() {
+    const button = $('installButton');
+    const help = $('installHelp');
+    if (device.caps.standalone) {
+      help.textContent = 'Kinetone is installed and running as an app on this device.';
+      button.disabled = true;
+      button.innerHTML = 'Already installed <span>✓</span>';
+    } else if (device.canInstall) {
+      help.textContent = 'Add Kinetone to your home screen or desktop — it opens fullscreen and works with no connection.';
+      button.disabled = false;
+      button.innerHTML = 'Install Kinetone <span>↗</span>';
+    } else if (device.caps.ios) {
+      help.textContent = 'On iPhone or iPad: tap the Share button in Safari, then choose “Add to Home Screen”.';
+      button.disabled = true;
+      button.innerHTML = 'Use Safari’s Share menu <span>↗</span>';
+    } else {
+      help.textContent = 'Use the install icon in your address bar, or the browser menu → “Install app” / “Add to Dock”. Bookmarking works too.';
+      button.disabled = true;
+      button.innerHTML = 'Install from the browser menu <span>↗</span>';
+    }
+  }
+
+  function renderOffline() {
+    const messages = {
+      ready: 'Offline: ready — the app is cached on this device.',
+      installing: 'Offline: caching the app…',
+      blocked: 'Offline: unavailable in this context (needs https and a normal browser tab).',
+      unsupported: 'Offline: this browser does not support service workers.'
+    };
+    $('offlineStatus').textContent = messages[device.swState] || messages.unsupported;
+  }
+
+  function renderLibrary() {
+    const list = $('libraryList');
+    $('libraryNote').textContent = device.storageOK
+      ? 'Saved on this device only — export to move them elsewhere.'
+      : 'Storage is blocked here, so loops live in this session only.';
+    if (!device.library.length) {
+      list.innerHTML = '<li class="library-empty">No saved loops yet — record one, then hit Save.</li>';
+      return;
+    }
+    list.innerHTML = device.library.map(item => `
+      <li>
+        <span class="lib-name">${escapeHtml(item.name)}</span>
+        <span class="lib-meta">${escapeHtml(String(item.bpm))} bpm · ${escapeHtml(String((item.events || []).length))} hits</span>
+        <button type="button" data-load="${escapeHtml(item.id)}">Load</button>
+        <button type="button" data-delete="${escapeHtml(item.id)}" aria-label="Delete ${escapeHtml(item.name)}">×</button>
+      </li>`).join('');
+  }
+
+  function saveCurrentLoop() {
+    if (!looper.count) { toast('Record a loop first'); return; }
+    const field = $('loopName');
+    const name = (field.value || '').trim() || `Loop ${device.library.length + 1}`;
+    device.saveLoop({
+      name,
+      bpm: state.bpm, scale: state.scale, mode: state.mode, palette: state.palette,
+      beats: looper.beats, takes: looper.takes,
+      events: looper.events.map(event => ({ t: event.t, index: event.index, nx: event.nx, ny: event.ny, take: event.take }))
+    });
+    field.value = '';
+    renderLibrary();
+    toast(device.storageOK ? `Saved “${name}”` : 'Saved for this session');
+  }
+
+  function loadLoop(id) {
+    if (viz.active) { toast('Exit audio visualizer to load a loop'); return; }
+    const item = device.getLoop(id);
+    if (!item) return;
+    state.bpm = clamp(item.bpm || 96, 50, 180);
+    state.scale = SCALES.some(scale => scale.id === item.scale) ? item.scale : state.scale;
+    state.palette = Number.isInteger(item.palette) ? clamp(item.palette, 0, PALETTES.length - 1) : state.palette;
+    state.mode = item.mode === 'flux' ? 'flux' : 'grid';
+    looper.events = (item.events || []).map(event => ({ t: event.t, index: event.index, nx: event.nx, ny: event.ny, take: event.take }));
+    looper.takes = item.takes || 1;
+    looper.bpm = state.bpm;
+    sound.setBpm(state.bpm);
+    sound.setScale(state.scale);
+    $('bpmValue').textContent = String(state.bpm);
+    $('scaleSelect').value = state.scale;
+    applyWorld(true);
+    looper.start(performance.now(), false);
+    updateLoopUI();
+    closeApp();
+    toast(`Loaded “${item.name}”`);
+  }
+
+  function exportLibrary() {
+    if (!device.library.length) { toast('Nothing saved yet'); return; }
+    const blob = new Blob([JSON.stringify({ app: 'kinetone', version: 1, loops: device.library }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const ok = download(url, 'kinetone-loops.json');
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast(ok ? 'Library exported' : 'Download blocked in this context');
+  }
+
+  async function importLibrary(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const loops = Array.isArray(parsed) ? parsed : parsed.loops;
+      if (!Array.isArray(loops)) throw new Error('bad shape');
+      const clean = loops
+        .filter(item => item && Array.isArray(item.events))
+        .slice(0, 40)
+        .map((item, i) => ({
+          id: 'import-' + Date.now().toString(36) + '-' + i,
+          name: String(item.name || `Imported ${i + 1}`).slice(0, 40),
+          created: Date.now(),
+          bpm: clamp(parseInt(item.bpm, 10) || 96, 50, 180),
+          scale: SCALES.some(scale => scale.id === item.scale) ? item.scale : 'pent',
+          mode: item.mode === 'flux' ? 'flux' : 'grid',
+          palette: clamp(parseInt(item.palette, 10) || 0, 0, PALETTES.length - 1),
+          beats: 8,
+          takes: parseInt(item.takes, 10) || 1,
+          events: item.events
+            .filter(event => Number.isFinite(event.t) && Number.isInteger(event.index))
+            .map(event => ({
+              t: Math.max(0, event.t),
+              index: clamp(event.index, 0, 25),
+              nx: clamp(Number(event.nx) || 0.5, 0, 1),
+              ny: clamp(Number(event.ny) || 0.4, 0, 1),
+              take: parseInt(event.take, 10) || 1
+            }))
+        }));
+      if (!clean.length) throw new Error('no loops');
+      device.library = clean.concat(device.library).slice(0, 40);
+      device.writeLibrary();
+      renderLibrary();
+      toast(`Imported ${clean.length} loop${clean.length > 1 ? 's' : ''}`);
+    } catch (error) {
+      toast('That file is not a Kinetone library');
+    }
+  }
+
+  function resetSettings() {
+    state.mode = 'grid'; state.palette = 0; state.scale = 'pent'; state.bpm = 96;
+    state.trails = false; state.volume = 72; state.space = 30; state.quality = 'auto';
+    sound.setScale(state.scale);
+    sound.setVolume(state.volume / 100);
+    sound.setSpace(state.space / 100);
+    sound.setBpm(state.bpm);
+    looper.setBpm(state.bpm, performance.now());
+    renderer.setQuality('auto');
+    $('volumeSlider').value = '72'; $('volumeValue').textContent = '72';
+    $('spaceSlider').value = '30'; $('spaceValue').textContent = '30';
+    $('bpmValue').textContent = '96';
+    $('scaleSelect').value = 'pent';
+    applyWorld(true);
+    renderCapabilities();
+    toast('Settings reset — saved loops kept');
+  }
+
+  /* ---------------- build UI ---------------- */
+
+  function buildKeyboard() {
+    QWERTY.forEach((row, rowIndex) => {
+      const rowEl = document.querySelector(`.key-row[data-row="${rowIndex + 1}"]`);
+      [...row].forEach(letter => {
+        const button = document.createElement('button');
+        button.className = 'keycap';
+        button.type = 'button';
+        button.dataset.key = letter;
+        button.textContent = letter;
+        button.setAttribute('aria-label', `Play ${letter}: ${VOICE_NAMES[letter.charCodeAt(0) - 65]}`);
+        button.addEventListener('pointerdown', event => {
+          event.preventDefault();
+          sound.unlock();
+          if (event.pointerType !== 'mouse') device.haptic(6);
+          const rect = button.getBoundingClientRect();
+          const pressure = event.pressure > 0 && event.pressure < 1 ? 0.5 + event.pressure * 0.5 : 1;
+          trigger(letter, rect.left + rect.width / 2, Math.max(80, rect.top - 120), { velocity: pressure });
+        });
+        rowEl.appendChild(button);
+      });
+    });
+  }
+
+  function buildSwatches() {
+    const wrap = $('swatches');
+    PALETTES.forEach((palette, index) => {
+      const button = document.createElement('button');
+      button.className = 'swatch';
+      button.type = 'button';
+      button.style.setProperty('--s-bg', palette.bg);
+      button.style.setProperty('--s-a', palette.accent);
+      button.style.setProperty('--s-b', palette.secondary);
+      button.setAttribute('aria-label', `Palette ${index + 1}: ${palette.name}`);
+      button.innerHTML = '<i></i><i></i><i></i>';
+      button.addEventListener('click', () => setPalette(index));
+      wrap.appendChild(button);
+    });
+  }
+
+  function buildScales() {
+    const select = $('scaleSelect');
+    SCALES.forEach(scale => {
+      const option = document.createElement('option');
+      option.value = scale.id;
+      option.textContent = scale.name;
+      select.appendChild(option);
+    });
+    select.value = state.scale;
+  }
+
+  function buildBeats() {
+    const wrap = $('beatDots');
+    for (let i = 0; i < looper.beats; i++) {
+      const dot = document.createElement('span');
+      if (i % 4 === 0) dot.classList.add('is-down');
+      wrap.appendChild(dot);
+    }
+    beatDots = Array.from(wrap.children);
+  }
+
+  /* Responsive controls move rather than duplicate, preserving state/listeners. */
+  function setupMobileDrawer() {
+    const nav = document.querySelector('.controls');
+    const panel = $('visualizerPanel');
+    const navMarker = document.createComment('nav home');
+    const panelMarker = document.createComment('visualizer home');
+    nav.before(navMarker);
+    panel.before(panelMarker);
+    const mobile = window.matchMedia('(max-width: 860px)');
+    function setDrawer(open) {
+      body.classList.toggle('mobile-menu-open', open);
+      $('mobileMenuButton').setAttribute('aria-expanded', String(open));
+      $('dock').inert = mobile.matches && !open;
+    }
+    function sync() {
+      if (mobile.matches) {
+        $('mobileControlsSlot').append(nav, panel);
+        setDrawer(false);
+      } else {
+        navMarker.after(nav);
+        panelMarker.after(panel);
+        setDrawer(false);
+      }
+    }
+    $('mobileMenuButton').addEventListener('click', () => {
+      const opening = !body.classList.contains('mobile-menu-open');
+      setDrawer(opening);
+      if (opening) $('mobileMenuClose').focus();
+    });
+    $('mobileMenuClose').addEventListener('click', () => { setDrawer(false); $('mobileMenuButton').focus(); });
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mobile.matches && body.classList.contains('mobile-menu-open') && !modalOpen()) {
+        event.stopImmediatePropagation(); setDrawer(false); $('mobileMenuButton').focus();
+      }
+    }, true);
+    if (mobile.addEventListener) mobile.addEventListener('change', sync);
+    else mobile.addListener(sync);
+    sync();
+  }
+
+  /* ---------------- audio visualizer ---------------- */
+
+  function showVisualizer(show) {
+    $('visualizerPanel').hidden = !show;
+    $('visualizerButton').setAttribute('aria-expanded', String(show));
+    if (show) $('vizChoose').focus();
+    else $('visualizerButton').focus();
+  }
+
+  function stopVisualizer() {
+    const audio = $('vizAudio');
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    if (viz.url) URL.revokeObjectURL(viz.url);
+    viz.url = null;
+    viz.active = false;
+    viz.average = 0;
+    sound.setVisualizerMuted(false);
+    $('vizFile').value = '';
+    $('vizStatus').textContent = 'No clip selected';
+    $('vizExit').disabled = true;
+    $('visualizerButton').classList.remove('is-on');
+    checkAudio();
+    toast('Instrument mode restored');
+  }
+
+  function startVisualizer(file) {
+    if (!file) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { $('vizStatus').textContent = 'Audio analysis is not supported in this browser.'; return; }
+    try {
+      if (!viz.context) {
+        viz.context = new AC();
+        viz.analyser = viz.context.createAnalyser();
+        viz.analyser.fftSize = 512;
+        viz.analyser.smoothingTimeConstant = 0.25;
+        viz.data = new Uint8Array(viz.analyser.frequencyBinCount);
+        viz.source = viz.context.createMediaElementSource($('vizAudio'));
+        viz.source.connect(viz.analyser);
+        viz.analyser.connect(viz.context.destination);
+      }
+      const audio = $('vizAudio');
+      audio.pause();
+      if (viz.url) URL.revokeObjectURL(viz.url);
+      viz.url = URL.createObjectURL(file);
+      viz.active = true;
+      viz.average = 0;
+      viz.lastHit = 0;
+      viz.previous = null;
+      viz.fluxAvg = 0;
+      sound.setVisualizerMuted(true);
+      if (looper.running) looper.stop();
+      updateLoopUI();
+      if (state.demo) toggleDemo();
+      $('vizExit').disabled = false;
+      $('visualizerButton').classList.add('is-on');
+      $('vizStatus').textContent = file.name + ' — press play below';
+      audio.src = viz.url;
+      audio.load();
+      if (!hasPlayed) { hasPlayed = true; $('intro').classList.add('is-gone'); }
+      updateReadout('AUDIO', 'Visualizer ready');
+      checkAudio();
+      if (viz.context.state !== 'running') viz.context.resume().catch(() => {});
+    } catch (error) {
+      if (viz.active) stopVisualizer();
+      $('vizStatus').textContent = 'Could not open the visualizer on this browser.';
+    }
+  }
+
+  function visualizerTick(now) {
+    const audio = $('vizAudio');
+    if (!viz.active || !viz.analyser || audio.paused || audio.ended || viz.context.state !== 'running') return;
+    viz.analyser.getByteFrequencyData(viz.data);
+    const hzPerBin = viz.context.sampleRate / viz.analyser.fftSize;
+    function band(low, high) {
+      const start = Math.max(1, Math.floor(low / hzPerBin));
+      const end = Math.min(viz.data.length, Math.max(start + 1, Math.ceil(high / hzPerBin)));
+      let total = 0;
+      for (let i = start; i < end; i++) total += viz.data[i];
+      return total / (end - start) / 255;
+    }
+    const bass = band(45, 220), mids = band(220, 2000), highs = band(2000, 8000);
+    // Spectral onsets: respond to new changes in all three bands rather than
+    // firing at a fixed interval. This can follow faster phrases/percussion;
+    // it does not isolate vocals or claim beat-perfect synchronization.
+    const energy = bass * 0.35 + mids * 0.45 + highs * 0.20;
+    const sensitivity = Number($('vizSensitivity').value) / 100;
+    const previous = viz.previous || [bass, mids, highs];
+    const flux = Math.max(0, bass - previous[0]) * 0.35 + Math.max(0, mids - previous[1]) * 0.45 + Math.max(0, highs - previous[2]) * 0.20;
+    viz.previous = [bass, mids, highs];
+    viz.fluxAvg = viz.fluxAvg * 0.93 + flux * 0.07;
+    viz.average = viz.average * 0.94 + energy * 0.06;
+    const threshold = 0.012 + (1 - sensitivity) * 0.035;
+    const interval = 200 - sensitivity * 100;
+    if (energy > 0.08 && flux > Math.max(threshold, viz.fluxAvg * (2.1 - sensitivity * 0.6)) && now - viz.lastHit > interval) {
+      viz.lastHit = now;
+      viz.hits++;
+      const dominant = bass >= mids && bass >= highs ? 0 : mids >= highs ? 1 : 2;
+      const choices = [[0, 5, 9, 14], [3, 7, 11, 15, 20], [2, 12, 18, 23, 25]][dominant];
+      const index = choices[Math.floor(Math.random() * choices.length)];
+      const x = renderer.width * (0.2 + Math.random() * 0.6);
+      const y = renderer.height * (0.18 + Math.random() * 0.55);
+      renderer.spawn(index, String.fromCharCode(65 + index), x, y);
+      if (bass > 0.3) renderer.pulse(Math.min(0.75, bass));
+    }
+  }
+
+  /* ---------------- frame loop ---------------- */
+
+  function frame(now) {
+    const tick = looper.tick(now);
+    if (tick) {
+      tick.events.forEach(event => {
+        trigger(String.fromCharCode(65 + event.index),
+          event.nx * renderer.width, event.ny * renderer.height,
+          { fromLoop: true, silentUI: false, velocity: 0.9 });
+      });
+      if (tick.beats.length) {
+        const dots = beatDots;
+        tick.beats.forEach(beat => {
+          renderer.pulse(beat % 4 === 0 ? 0.55 : 0.24);
+          if (state.metronome) sound.metronome(beat % 4 === 0);
+          const dot = dots[beat];
+          if (dot) {
+            dot.classList.add('is-hit');
+            setTimeout(() => dot.classList.remove('is-hit'), 110);
+          }
+        });
+      }
+      $('playheadFill').style.width = (tick.progress * 100).toFixed(2) + '%';
+    }
+    demoTick(now);
+    visualizerTick(now);
+    device.pollGamepads();
+    renderer.frame(now);
+    frameId = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- input ---------------- */
+
+  function pointToLetter(x, y) {
+    const column = Math.min(12, Math.floor((x / Math.max(1, renderer.width)) * 13));
+    const row = y < renderer.height * 0.5 ? 0 : 1;
+    return String.fromCharCode(65 + Math.min(25, column + row * 13));
+  }
+
+  function canvasHit(event, force) {
+    if (modalOpen()) return;
+    const previous = pointers.get(event.pointerId);
+    const now = performance.now();
+    if (!force && previous) {
+      const distance = Math.hypot(event.clientX - previous.x, event.clientY - previous.y);
+      if (now - previous.time < 85 && distance < 32) return;
+    }
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, time: now, down: true });
+    trigger(pointToLetter(event.clientX, event.clientY), event.clientX, event.clientY);
+  }
+
+  function handleAction(name) {
+    const key = String(name).toLowerCase();
+    switch (key) {
+      case 'm': case 'mode': setMode(state.mode === 'grid' ? 'flux' : 'grid'); break;
+      case 'a': openApp(); break;
+      case 'palettenext': setPalette(state.palette + 1); break;
+      case 'paletteprev': setPalette(state.palette - 1); break;
+      case 'r': toggleRecord(); break;
+      case 'p': togglePlay(); break;
+      case 'u':
+        toast(looper.undo() ? 'Last take removed' : 'Nothing to undo');
+        updateLoopUI();
+        break;
+      case 'c': looper.clear(); updateLoopUI(); toast('Loop cleared'); break;
+      case 'd': toggleDemo(); break;
+      case 'h': toggleZen(); break;
+      case 'f': toggleFullscreen(); break;
+      case 's': savePng(); break;
+      case 't':
+        state.trails = !state.trails;
+        applyWorld(false);
+        toast(state.trails ? 'Trails on' : 'Trails off');
+        break;
+      default: break;
+    }
+  }
+
+  function bindEvents() {
+    window.addEventListener('resize', () => renderer.resize(), { passive: true });
+
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        if (!$('helpModal').hidden) closeModal();
+        else if (!$('appModal').hidden) closeApp();
+        else if (state.zen) toggleZen();
+        else clearStage();
+        return;
+      }
+      trapFocus(event);
+      const target = event.target;
+      const tag = target && target.tagName;
+      const isRange = tag === 'INPUT' && target.type === 'range';
+      if ((tag === 'INPUT' && !isRange) || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      // a focused slider keeps its arrow keys, but letters still play notes
+      if (isRange && /^(Arrow|Home$|End$|Page)/.test(event.key)) return;
+      if (modalOpen()) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === '?') { event.preventDefault(); openModal(); return; }
+      if (event.code === 'Space') {
+        if (target && target.closest && target.closest('button, a')) return;
+        event.preventDefault();
+        setPalette(state.palette + 1);
+        return;
+      }
+      if (/^[1-6]$/.test(event.key)) { setPalette(parseInt(event.key, 10) - 1); return; }
+      const shiftedCode = event.code || '';
+      if (event.shiftKey && /^Key[A-Z]$/.test(shiftedCode)) {
+        event.preventDefault();
+        handleAction(shiftedCode.slice(3).toLowerCase());
+        return;
+      }
+      if (event.shiftKey && /^[a-z]$/i.test(event.key)) {
+        event.preventDefault();
+        handleAction(event.key.toLowerCase());
+        return;
+      }
+      // event.code keeps the instrument playable on non-Latin keyboard layouts
+      const code = event.code || '';
+      if (!event.repeat && /^Key[A-Z]$/.test(code)) { trigger(code.slice(3)); return; }
+      if (!event.repeat && /^[a-z]$/i.test(event.key)) trigger(event.key);
+    });
+
+    canvas.addEventListener('pointerdown', event => {
+      sound.unlock();
+      if (event.pointerType !== 'mouse') device.haptic(8);
+      canvas.setPointerCapture && canvas.setPointerCapture(event.pointerId);
+      canvasHit(event, true);
+    });
+    canvas.addEventListener('pointermove', event => {
+      const pointer = pointers.get(event.pointerId);
+      if (pointer && pointer.down) canvasHit(event, false);
+    });
+    const release = event => {
+      pointers.delete(event.pointerId);
+      if (canvas.releasePointerCapture && event.pointerId !== undefined) {
+        try { canvas.releasePointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+      }
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('pointerleave', release);
+
+    document.querySelectorAll('#modeSwitch button').forEach(button => {
+      button.addEventListener('click', () => setMode(button.dataset.setMode));
+    });
+
+    $('visualizerButton').addEventListener('click', () => showVisualizer($('visualizerPanel').hidden));
+    $('vizHide').addEventListener('click', () => showVisualizer(false));
+    $('vizChoose').addEventListener('click', () => $('vizFile').click());
+    $('vizFile').addEventListener('change', event => startVisualizer(event.target.files[0]));
+    $('vizExit').addEventListener('click', stopVisualizer);
+    $('vizSensitivity').addEventListener('input', event => { $('vizSensitivityValue').textContent = event.target.value + '%'; });
+    $('vizAudio').addEventListener('play', () => { if (viz.context && viz.context.state !== 'running') viz.context.resume().catch(() => { $('vizStatus').textContent = 'Audio is blocked. Tap play again or check browser sound settings.'; }); });
+    $('vizAudio').addEventListener('error', () => { if (viz.active && $('vizAudio').error) $('vizStatus').textContent = 'This audio file could not be played. Try another format supported by your browser.'; });
+
+    $('audioUnlock').addEventListener('click', () => {
+      sound.unlock();
+      setTimeout(() => {
+        checkAudio();
+        toast(sound.state === 'running' ? 'Sound enabled' : 'Still blocked — check your device sound settings');
+      }, 350);
+    });
+
+    $('soundButton').addEventListener('click', () => {
+      if (viz.active) { toast('Use the audio player volume in visualizer mode'); return; }
+      const enabled = sound.toggle();
+      checkAudio();
+      $('soundButton').classList.toggle('is-on', enabled);
+      $('soundButton').setAttribute('aria-pressed', String(enabled));
+      $('soundLabel').textContent = enabled ? 'Sound on' : 'Sound off';
+      updateReadout('AUDIO', enabled ? 'Sound on' : 'Sound off');
+    });
+
+    $('scaleSelect').addEventListener('change', event => {
+      state.scale = event.target.value;
+      sound.setScale(state.scale);
+      syncHash();
+      toast(`Scale — ${event.target.selectedOptions[0].textContent}`);
+    });
+
+    $('volumeSlider').addEventListener('input', event => {
+      state.volume = parseInt(event.target.value, 10);
+      $('volumeValue').textContent = String(state.volume);
+      sound.setVolume(state.volume / 100);
+      syncHash();
+    });
+
+    $('spaceSlider').addEventListener('input', event => {
+      state.space = parseInt(event.target.value, 10);
+      $('spaceValue').textContent = String(state.space);
+      sound.setSpace(state.space / 100);
+      syncHash();
+    });
+
+    $('trailsButton').addEventListener('click', () => handleAction('t'));
+    $('fullscreenButton').addEventListener('click', toggleFullscreen);
+    $('fullscreenButton2').addEventListener('click', toggleFullscreen);
+    $('snapshotButton').addEventListener('click', savePng);
+    $('shareButton').addEventListener('click', shareLink);
+
+    $('recButton').addEventListener('click', toggleRecord);
+    $('playButton').addEventListener('click', togglePlay);
+    $('undoButton').addEventListener('click', () => handleAction('u'));
+    $('clearLoopButton').addEventListener('click', () => handleAction('c'));
+    $('bpmDown').addEventListener('click', () => setBpm(-2));
+    $('bpmUp').addEventListener('click', () => setBpm(2));
+    $('quantizeButton').addEventListener('click', () => {
+      looper.quantize = !looper.quantize;
+      $('quantizeButton').classList.toggle('is-on', looper.quantize);
+      $('quantizeButton').setAttribute('aria-pressed', String(looper.quantize));
+      toast(looper.quantize ? 'Quantize on — hits snap to the grid' : 'Quantize off — free timing');
+    });
+    $('metroButton').addEventListener('click', () => {
+      state.metronome = !state.metronome;
+      $('metroButton').classList.toggle('is-on', state.metronome);
+      $('metroButton').setAttribute('aria-pressed', String(state.metronome));
+    });
+    $('exportButton').addEventListener('click', exportLoop);
+
+    $('demoButton').addEventListener('click', toggleDemo);
+    $('zenButton').addEventListener('click', toggleZen);
+    $('demoChip').addEventListener('click', toggleDemo);
+    $('zenChip').addEventListener('click', toggleZen);
+
+    document.querySelectorAll('.fold').forEach(button => {
+      button.addEventListener('click', () => {
+        const column = button.closest('.dock-col');
+        const folded = column.classList.toggle('is-folded');
+        button.setAttribute('aria-expanded', String(!folded));
+        if (!folded && window.matchMedia('(max-width: 860px)').matches) {
+          column.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+        }
+      });
+    });
+    $('helpButton').addEventListener('click', openModal);
+    $('closeModal').addEventListener('click', closeModal);
+    $('startButton').addEventListener('click', () => {
+      $('helpModal').hidden = true;
+      trigger('A', renderer.width * 0.5, renderer.height * 0.44);
+    });
+    $('helpModal').addEventListener('pointerdown', event => {
+      if (event.target === $('helpModal')) closeModal();
+    });
+
+    $('appButton').addEventListener('click', openApp);
+    $('closeApp').addEventListener('click', closeApp);
+    $('appModal').addEventListener('pointerdown', event => {
+      if (event.target === $('appModal')) closeApp();
+    });
+    $('installButton').addEventListener('click', async () => {
+      const outcome = await device.promptInstall();
+      renderInstall();
+      if (outcome === 'accepted') toast('Installing…');
+      else if (outcome === 'dismissed') toast('Install dismissed');
+    });
+    $('midiButton').addEventListener('click', async () => {
+      const result = await device.enableMidi();
+      renderCapabilities();
+      renderDeviceBadge();
+      if (result.ok) toast(result.count ? `${result.count} MIDI input(s) live` : 'MIDI ready — plug in a controller');
+      else toast(result.reason === 'denied' ? 'MIDI permission was declined' : 'MIDI is not supported here');
+    });
+    $('hapticsButton').addEventListener('click', () => {
+      state.haptics = !state.haptics;
+      device.hapticsOn = state.haptics;
+      device.haptic(14);
+      renderCapabilities();
+      persist();
+      toast(state.haptics ? 'Haptics on' : 'Haptics off');
+    });
+    $('wakeButton').addEventListener('click', async () => {
+      const wanted = !state.wake;
+      const ok = await device.setWake(wanted);
+      state.wake = ok && wanted;
+      renderCapabilities();
+      toast(ok ? (state.wake ? 'Screen will stay awake' : 'Screen can sleep again') : 'Wake lock was refused');
+    });
+    $('qualitySelect').addEventListener('change', event => {
+      state.quality = event.target.value;
+      renderer.setQuality(state.quality);
+      persist();
+      toast(`Quality — ${event.target.selectedOptions[0].textContent}`);
+    });
+    $('resetButton').addEventListener('click', resetSettings);
+    $('saveLoopButton').addEventListener('click', saveCurrentLoop);
+    $('loopName').addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); saveCurrentLoop(); }
+    });
+    $('libraryList').addEventListener('click', event => {
+      const loadId = event.target.getAttribute('data-load');
+      const deleteId = event.target.getAttribute('data-delete');
+      if (loadId) loadLoop(loadId);
+      else if (deleteId) { device.removeLoop(deleteId); renderLibrary(); toast('Loop deleted'); }
+    });
+    $('exportLibraryButton').addEventListener('click', exportLibrary);
+    $('importLibraryButton').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', event => {
+      importLibrary(event.target.files && event.target.files[0]);
+      event.target.value = '';
+    });
+
+    $('dockToggle').addEventListener('click', () => {
+      const dock = $('dock');
+      const collapsed = dock.classList.toggle('is-collapsed');
+      $('dockToggle').setAttribute('aria-expanded', String(!collapsed));
+      $('dockToggle').setAttribute('aria-label', collapsed ? 'Show the studio panel' : 'Hide the studio panel');
+    });
+
+    $('brand').addEventListener('click', event => {
+      event.preventDefault();
+      renderer.clear();
+      hasPlayed = false;
+      $('intro').classList.remove('is-gone');
+      updateReadout('KEY —', 'Ready');
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      $('fullscreenButton').classList.toggle('is-on', !!document.fullscreenElement);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cancelAnimationFrame(frameId);
+      } else {
+        sound.unlock();
+        checkAudio();
+        device.reassertWake();
+        looper.resync(performance.now());
+        demoNext = 0;
+        frameId = requestAnimationFrame(frame);
+      }
+    });
+
+    // mobile browser chrome, on-screen keyboards, foldables, rotation
+    const viewport = window.visualViewport;
+    const onViewport = () => {
+      renderer.resize();
+      document.documentElement.style.setProperty('--vv-offset', viewport ? `${Math.max(0, window.innerHeight - viewport.height)}px` : '0px');
+    };
+    if (viewport) {
+      viewport.addEventListener('resize', onViewport, { passive: true });
+      viewport.addEventListener('scroll', onViewport, { passive: true });
+    }
+    window.addEventListener('orientationchange', () => setTimeout(onViewport, 220), { passive: true });
+    if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+      window.screen.orientation.addEventListener('change', () => setTimeout(onViewport, 220));
+    }
+
+    // first gesture anywhere unlocks audio (iOS requirement)
+    ['pointerdown', 'keydown', 'touchend'].forEach(type => {
+      window.addEventListener(type, () => sound.unlock(), { once: true, passive: true });
+    });
+  }
+
+  /* ---------------- boot ---------------- */
+
+  loadStored();
+  readHash();
+  buildKeyboard();
+  buildSwatches();
+  buildScales();
+  buildBeats();
+
+  sound.setScale(state.scale);
+  sound.setVolume(state.volume / 100);
+  sound.setSpace(state.space / 100);
+  sound.setBpm(state.bpm);
+  looper.bpm = state.bpm;
+
+  $('volumeSlider').value = String(state.volume);
+  $('volumeValue').textContent = String(state.volume);
+  $('spaceSlider').value = String(state.space);
+  $('spaceValue').textContent = String(state.space);
+  $('bpmValue').textContent = String(state.bpm);
+
+  const shortScreen = window.matchMedia('(max-height: 540px)').matches;
+  if (window.matchMedia('(max-width: 860px)').matches || shortScreen) {
+    const loopColumn = document.querySelector('.col-loop');
+    loopColumn.classList.add('is-folded');
+    loopColumn.querySelector('.fold').setAttribute('aria-expanded', 'false');
+  }
+  if (shortScreen) $('dock').classList.add('is-collapsed');
+
+  device.hapticsOn = state.haptics;
+  renderer.setQuality(state.quality);
+  applyWorld(false);
+  updateLoopUI();
+  bindEvents();
+  setupMobileDrawer();
+  renderCapabilities();
+  renderDeviceBadge();
+  frameId = requestAnimationFrame(frame);
+  setInterval(checkAudio, 1500);
+
+  device.initInstall(() => { renderInstall(); renderCapabilities(); });
+  device.initServiceWorker(() => toast('Update ready — reload for the new version')).then(renderOffline);
+  renderInstall();
+  renderOffline();
+  if (bootDemo) toggleDemo();
+
+  if (reduceMotion) {
+    state.trails = false;
+    applyWorld(false);
+    const trailsButton = $('trailsButton');
+    trailsButton.disabled = true;
+    trailsButton.title = 'Trails stay off while your system prefers reduced motion';
+    trailsButton.style.opacity = '0.4';
+  }
+
+  // small public handle for tinkering in the console
+  window.Kinetone = { renderer, sound, looper, state, device, viz, trigger, setMode, setPalette, palettes: PALETTES, scales: SCALES };
+})();
+
+</script>
+</body>
+</html>

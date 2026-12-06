@@ -1,0 +1,25 @@
+{
+  "name": "kinetone",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Kinetone — a cross-device progressive web app: two-world audiovisual instrument with loop recorder, gamepad and MIDI support.",
+  "scripts": {
+    "build": "python3 build.py",
+    "icons": "python3 make_icons.py",
+    "screenshots": "node make_screenshots.mjs",
+    "serve": "python3 -m http.server 8000 --bind 0.0.0.0",
+    "test": "node test.mjs",
+    "test:features": "node functional.mjs",
+    "test:pwa": "node pwa-test.mjs",
+    "test:browsers": "node cross-browser.mjs",
+    "test:export": "node export-test.mjs",
+    "test:devices": "node device-matrix.mjs",
+    "test:visualizer": "node visualizer-test.mjs",
+    "test:pace": "node pace-drawer-test.mjs",
+    "test:drawer": "node mobile-drawer-test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  },
+  "author": "Parmeshwar Kumar Mahto (Alan835217)"
+}
