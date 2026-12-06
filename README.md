@@ -13,7 +13,12 @@ Two visual worlds share one instrument: **Grid** (sharp, editorial geometry) and
 **Flux** (fluid, glowing, organic). Press `Shift+M` to swap them mid-performance.
 
 ---
-
+## Screenshots
+---
+![](./screenshots/desktop.png)
+---
+![](./screenshots/mobile.png)
+---
 ## Run it
 
 ```bash
