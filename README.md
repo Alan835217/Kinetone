@@ -1,4 +1,7 @@
 # Kinetone — a cross-device progressive web app
+<div align = "center">
+   <img src = "./icons/favicon-64.png" alt = "Locally Logo" width="120" />
+</div>
 
 **Created by Parmeshwar Kumar Mahto · [Alan835217 on GitHub](https://github.com/Alan835217)**
 
